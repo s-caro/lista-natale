@@ -17,11 +17,11 @@ export const T = {
   rulesIntro: 'Poche regole, zero trappole (quasi).',
   rules: [
     { icon: 'lock', title: 'Entra con il codice', text: 'Il codice di famiglia apre la porta. Il telefono può ricordarlo per te.', passcode: true },
-    { icon: 'gift', title: 'Dicci chi sei', text: 'Tocca «Chi sei?», scegli la tua faccia e crea il tuo PIN segreto (da 4 a 6 cifre).' },
+    { icon: 'gift', title: 'Dicci chi sei', text: 'Tocca «Chi sei?» in basso e scegli la tua faccia. Il telefono se lo ricorda.' },
     { icon: 'edit', title: 'Scrivi la tua lista', text: 'Solo tu puoi aggiungere, modificare, riordinare ed eliminare i tuoi desideri.' },
     { icon: 'family', title: 'Sbircia le liste degli altri', text: 'Apri il menu «Famiglia» in basso e tocca una faccia per vedere la sua lista.' },
     { icon: 'gift', title: 'Prenota in segreto', text: 'Premi «Lo compro io!»: gli altri lo vedono, il festeggiato no. Puoi annullare solo le tue prenotazioni.', reservations: true },
-    { icon: 'snow', title: 'PIN dimenticato?', text: 'Chiedi a Susanna: lo azzera e ne scegli uno nuovo.' },
+    { icon: 'snow', title: 'Niente sbirciate', text: 'Si gioca sulla fiducia: non fingerti un fratello per spiare chi ti regala cosa. Babbo Natale vede tutto.', reservations: true },
   ],
   rulesCta: 'Apri le liste della famiglia',
   itemsCount: (n) => (n === 1 ? '1 desiderio' : `${n} desideri`),
@@ -45,23 +45,12 @@ export const T = {
   gateButton: 'Entra',
   gateWrong: 'Codice sbagliato. Riprova!',
 
-  // who are you + PIN
+  // who are you (no PIN: honour system)
   whoTitle: 'Chi sei?',
-  whoText: 'Scegli la tua faccia. Ti serve il tuo PIN per modificare la tua lista e prenotare i regali.',
-  pinCreateTitle: (name) => `Ciao ${name}! Scegli il tuo PIN`,
-  pinCreateText: 'Da 4 a 6 cifre. Non dirlo a nessuno (nemmeno al cane).',
-  pinEnterTitle: (name) => `Ciao ${name}!`,
-  pinEnterText: 'Scrivi il tuo PIN.',
-  pinLabel: 'PIN',
-  pinRepeatLabel: 'Ripeti il PIN',
-  pinMismatch: 'I due PIN non sono uguali.',
-  pinButton: 'Conferma',
-  pinWrong: 'PIN sbagliato.',
-  pinLocked: 'Troppi tentativi. Riprova tra qualche minuto.',
-  pinForgot: 'PIN dimenticato? Chiedi a Susanna di azzerarlo.',
-  loggedAs: (name) => `Sei ${name}`,
-  logout: 'Esci',
-  notYou: 'Non sei tu?',
+  whoText: 'Scegli la tua faccia: potrai modificare la tua lista e prenotare i regali degli altri. Il telefono se lo ricorda.',
+  hello: (name) => `Ciao ${name}!`,
+  switchPerson: (name) => `Non sei ${name}? Cambia persona`,
+  tooMany: 'Troppi tentativi. Riprova tra qualche minuto.',
 
   // person page
   taglineDefault: 'Quest’anno niente marachelle. Quasi.',
@@ -144,20 +133,8 @@ export const T = {
   errFull: 'La lista è piena!',
   notFound: 'Questa porta non porta da nessuna parte. Torna a casa!',
 
-  // admin
-  adminTitle: 'Stanza dei bottoni',
-  adminText: 'Solo per l’admin. Scrivi il PIN admin.',
-  adminPinLabel: 'PIN admin',
-  adminLogin: 'Entra',
-  adminReset: 'Azzera PIN',
-  adminResetDone: (name) => `PIN di ${name} azzerato: lo sceglierà di nuovo.`,
-  adminPinSet: 'PIN impostato',
-  adminPinNotSet: 'Nessun PIN',
-  adminRemoveExamples: 'Rimuovi i desideri di esempio',
-  adminExamplesRemoved: (n) => `Rimossi ${n} esempi.`,
-  adminLogout: 'Esci da admin',
-  adminBackup: 'Scarica un backup delle liste',
-  adminCanDelete: 'Come admin puoi eliminare qualsiasi desiderio dalle pagine delle persone.',
+  // backup
+  backup: 'Scarica un backup delle liste',
 
   // install
   installHint: 'Aggiungi alla schermata Home per aprirla come un’app.',
@@ -166,5 +143,4 @@ export const T = {
   demoBanner: 'Anteprima: dati di esempio, niente viene salvato.',
   demoViewAs: 'Guarda come',
   demoNobody: 'nessuno',
-  adminTag: 'admin',
 };

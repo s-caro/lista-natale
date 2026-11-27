@@ -3,8 +3,8 @@
  * (only for people whose list does not exist yet in the database).
  * After the first start, everyone edits their own list from the site: changing this
  * file no longer changes lists that already exist.
- * Items with `example: true` show an "Esempio" badge and can be removed in one tap
- * from the admin page. Set FEATURES.seedInitialItems = false in public/config.js to start empty.
+ * Items with `example: true` show an "Esempio" badge.
+ * Set FEATURES.seedInitialItems = false in public/config.js to start empty.
  */
 export const INITIAL_ITEMS = {
   giorgia: [

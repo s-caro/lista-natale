@@ -35,7 +35,4 @@ export const LIMITS = {
   imageMaxSide: 800,        // the phone resizes pictures to this many pixels before upload
 };
 
-/** The admin (can reset PINs and remove any item). Her admin PIN is an environment variable. */
-export const ADMIN_MEMBER = 'susanna';
-
 export const memberById = (id) => MEMBERS.find((m) => m.id === id) || null;

@@ -3,8 +3,8 @@
  *
  *   - Family passcode  -> OPTIONAL (env FAMILY_PASSCODE). If set, it is needed to read anything;
  *                         if not set, anyone with the link can read the lists (but not edit).
- *   - Personal PIN     -> proves "I am <member>" (needed to edit and to reserve).
- *   - Admin PIN        -> reset PINs, remove any item, remove the examples.
+ *   - "Chi sei?"       -> each person picks their own face once; the phone remembers it.
+ *                         No PINs: this is a family honour system (see README, security).
  *   - Reservations are stored apart from the lists and are NEVER sent to the list owner.
  *
  * createApp() returns handle(req) -> res, a tiny framework-free request handler:
@@ -14,14 +14,12 @@
  * and the browser preview (public/js/demo-api.js).
  */
 import { MEMBERS, FEATURES, LIMITS, memberById } from '../public/config.js';
-import { signToken, verifyToken, hashPin, verifyPin, safeEqual, randomId, bytesFromB64 } from './crypto.mjs';
-import { validateItem, validateTagline, validatePin, validateImageBytes, cleanUrl, ValidationError } from './validate.mjs';
+import { signToken, verifyToken, safeEqual, randomId, bytesFromB64 } from './crypto.mjs';
+import { validateItem, validateTagline, validateImageBytes, cleanUrl, ValidationError } from './validate.mjs';
 import { INITIAL_ITEMS } from './seed.mjs';
 
 const COOKIE = 'wl_s';
-const SESSION_DAYS = 90;
-const PIN_MAX_FAILS = 5;
-const PIN_LOCK_MS = 10 * 60 * 1000;
+const SESSION_DAYS = 365;
 const PASS_MAX_FAILS = 10;
 const PASS_WINDOW_MS = 15 * 60 * 1000;
 
@@ -32,7 +30,8 @@ class HttpError extends Error {
 }
 
 export function createApp({ store, env, unfurl = null, now = () => Date.now(), features = FEATURES, secureCookies = true, seed = INITIAL_ITEMS }) {
-  const secret = () => `${env.SESSION_SECRET}|${env.FAMILY_PASSCODE || ''}`; // changing the passcode logs everybody out
+  // SESSION_SECRET is only required when a family passcode is used (without one, cookies protect nothing secret).
+  const secret = () => `${env.SESSION_SECRET || 'lista-natale-open-site'}|${env.FAMILY_PASSCODE || ''}`; // changing the passcode logs everybody out
   /** The family passcode is OPTIONAL: without FAMILY_PASSCODE anyone with the link can READ the lists. */
   const passcodeOn = () => !!env.FAMILY_PASSCODE;
 
@@ -45,10 +44,6 @@ export function createApp({ store, env, unfurl = null, now = () => Date.now(), f
     const t = now();
     return {
       tagline: DEFAULT_TAGLINE,
-      pin: null,
-      pinVer: 1,
-      fails: 0,
-      lockUntil: 0,
       items: initial.map((e) => ({
         id: randomId(), title: e.title, url: e.url || '', price: e.price || '', note: e.note || '',
         priority: e.priority || 'nice', image: '', example: !!e.example, createdAt: t, updatedAt: t,
@@ -57,7 +52,10 @@ export function createApp({ store, env, unfurl = null, now = () => Date.now(), f
   }
 
   async function readMember(id) {
-    return (await store.get(memberKey(id))) || freshMember(id);
+    const cur = await store.get(memberKey(id));
+    if (cur) return cur;
+    // First visit: save the fresh list right away so item ids stay stable.
+    return store.update(memberKey(id), (c) => c || freshMember(id));
   }
   /** Read-modify-write with retry (store.update handles concurrent writes). */
   function updateMember(id, fn) {
@@ -68,13 +66,8 @@ export function createApp({ store, env, unfurl = null, now = () => Date.now(), f
   async function readSession(req) {
     const tok = req.cookies?.[COOKIE];
     const p = tok ? await verifyToken(tok, secret(), now()) : null;
-    if (!p || !p.f) return { family: !passcodeOn(), member: null, admin: false, _p: {} };
-    let member = null;
-    if (p.m && memberById(p.m)) {
-      const rec = await readMember(p.m);
-      if (rec.pin && rec.pinVer === p.mv) member = p.m; // a PIN reset invalidates old logins
-    }
-    return { family: true, member, admin: !!p.a && !!env.ADMIN_PIN, _p: p };
+    if (!p || !p.f) return { family: !passcodeOn(), member: null };
+    return { family: true, member: p.m && memberById(p.m) ? p.m : null };
   }
 
   async function sessionCookie(payload) {
@@ -109,8 +102,6 @@ export function createApp({ store, env, unfurl = null, now = () => Date.now(), f
       tagline: rec.tagline,
       items: rec.items.map(({ id, title, url, price, note, priority, image, example }) => ({ id, title, url, price, note, priority, image, example: !!example })),
       canEdit: s.member === owner,
-      canDeleteAny: s.admin,
-      pinSet: !!rec.pin,
     };
     if (features.reservations && s.member && s.member !== owner) {
       const res = (await store.get(resKey(owner))) || {};
@@ -128,9 +119,7 @@ export function createApp({ store, env, unfurl = null, now = () => Date.now(), f
   const on = (method, pattern, fn) => routes.push({ method, re: new RegExp(`^${pattern}$`), fn });
 
   on('GET', '/api/session', async (req, s) => {
-    const pins = {};
-    if (s.family) for (const m of MEMBERS) pins[m.id] = !!(await readMember(m.id)).pin;
-    return { json: { family: s.family, member: s.member, admin: s.admin, pins, reservations: features.reservations, adminEnabled: !!env.ADMIN_PIN, passcode: passcodeOn() } };
+    return { json: { family: s.family, member: s.member, reservations: features.reservations, passcode: passcodeOn() } };
   });
 
   on('POST', '/api/login', async (req) => {
@@ -145,29 +134,11 @@ export function createApp({ store, env, unfurl = null, now = () => Date.now(), f
     return { json: { ok: true }, cookies: [await sessionCookie({ f: 1 })] };
   });
 
-  /** "I am <member>": sets the PIN the first time, verifies it afterwards. */
+  /** "Chi sei?": the person picks who they are. No PIN: honour system. */
   on('POST', '/api/me', async (req, s) => {
     requireFamily(s);
     const id = checkMemberId(String(req.body?.member || ''));
-    const pin = validatePin(String(req.body?.pin ?? ''));
-    let rec = await readMember(id);
-    if (rec.lockUntil > now()) throw new HttpError(429, 'locked');
-    if (!rec.pin) {
-      const hashed = await hashPin(pin);
-      rec = await updateMember(id, (cur) => {
-        if (cur.pin) throw new HttpError(409, 'pin_already_set'); // someone was faster
-        return { ...cur, pin: hashed, fails: 0, lockUntil: 0 };
-      });
-    } else if (!(await verifyPin(pin, rec.pin))) {
-      await updateMember(id, (cur) => {
-        const fails = (cur.fails || 0) + 1;
-        return { ...cur, fails: fails >= PIN_MAX_FAILS ? 0 : fails, lockUntil: fails >= PIN_MAX_FAILS ? now() + PIN_LOCK_MS : cur.lockUntil };
-      });
-      throw new HttpError(401, 'wrong_pin');
-    } else if (rec.fails) {
-      rec = await updateMember(id, (cur) => ({ ...cur, fails: 0 }));
-    }
-    return { json: { ok: true, member: id }, cookies: [await sessionCookie({ f: 1, m: id, mv: rec.pinVer, a: s._p.a || undefined })] };
+    return { json: { ok: true, member: id }, cookies: [await sessionCookie({ f: 1, m: id })] };
   });
 
   on('POST', '/api/logout', async (req, s) => {
@@ -216,8 +187,7 @@ export function createApp({ store, env, unfurl = null, now = () => Date.now(), f
   });
 
   on('DELETE', '/api/lists/([a-z0-9-]+)/items/([a-z0-9]+)', async (req, s, [id, itemId]) => {
-    checkMemberId(id); requireFamily(s);
-    if (!(s.member === id || s.admin)) throw new HttpError(403, 'not_owner');
+    checkMemberId(id); requireOwner(s, id);
     let removed = null;
     await updateMember(id, (cur) => {
       removed = cur.items.find((i) => i.id === itemId);
@@ -302,54 +272,10 @@ export function createApp({ store, env, unfurl = null, now = () => Date.now(), f
     try { return { json: await unfurl(url) }; } catch { return { json: { title: '' } }; }
   });
 
-  // ---------- admin ----------
-  on('POST', '/api/admin/login', async (req, s) => {
+  /** Backup of all lists (link at the bottom of the homepage). Reservations are left out on
+   *  purpose, so whoever downloads it does not spoil their own surprise. */
+  on('GET', '/api/export', async (req, s) => {
     requireFamily(s);
-    if (!env.ADMIN_PIN) throw new HttpError(404, 'admin_disabled');
-    await rateCheck('admin', 5, PASS_WINDOW_MS);
-    if (!safeEqual(String(req.body?.pin ?? ''), env.ADMIN_PIN)) {
-      await rateFail('admin', PASS_WINDOW_MS);
-      throw new HttpError(401, 'wrong_pin');
-    }
-    const p = { f: 1, a: 1 };
-    if (s.member) { p.m = s.member; p.mv = (await readMember(s.member)).pinVer; }
-    return { json: { ok: true }, cookies: [await sessionCookie(p)] };
-  });
-
-  on('POST', '/api/admin/logout', async (req, s) => {
-    requireFamily(s);
-    const p = { f: 1 };
-    if (s.member) { p.m = s.member; p.mv = (await readMember(s.member)).pinVer; }
-    return { json: { ok: true }, cookies: [await sessionCookie(p)] };
-  });
-
-  on('POST', '/api/admin/reset-pin', async (req, s) => {
-    requireFamily(s);
-    if (!s.admin) throw new HttpError(403, 'not_admin');
-    const id = checkMemberId(String(req.body?.member || ''));
-    await updateMember(id, (cur) => ({ ...cur, pin: null, pinVer: (cur.pinVer || 1) + 1, fails: 0, lockUntil: 0 }));
-    return { json: { ok: true } };
-  });
-
-  on('POST', '/api/admin/remove-examples', async (req, s) => {
-    requireFamily(s);
-    if (!s.admin) throw new HttpError(403, 'not_admin');
-    let removed = 0;
-    for (const m of MEMBERS) {
-      await updateMember(m.id, (cur) => {
-        const keep = cur.items.filter((i) => !i.example);
-        removed += cur.items.length - keep.length;
-        return { ...cur, items: keep };
-      });
-    }
-    return { json: { removed } };
-  });
-
-  /** Backup of all lists (download from the admin page). Reservations and PIN hashes are
-   *  left out on purpose, so the admin does not see who is buying her presents. */
-  on('GET', '/api/admin/export', async (req, s) => {
-    requireFamily(s);
-    if (!s.admin) throw new HttpError(403, 'not_admin');
     const lists = {};
     for (const m of MEMBERS) {
       const { tagline, items } = await readMember(m.id);
@@ -364,7 +290,7 @@ export function createApp({ store, env, unfurl = null, now = () => Date.now(), f
   // ---------- dispatcher ----------
   return async function handle(req) {
     try {
-      if (!env.SESSION_SECRET) throw new HttpError(500, 'missing_env');
+      if (passcodeOn() && !env.SESSION_SECRET) throw new HttpError(500, 'missing_env');
       // Basic CSRF protection: state-changing requests must come from our own site.
       if (req.method !== 'GET' && req.origin && req.host) {
         let originHost = '';

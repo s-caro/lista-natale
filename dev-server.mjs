@@ -21,7 +21,7 @@ const app = createApp({
   store: await fileStore(join(import.meta.dirname, 'data', 'local-db.json')),
   unfurl,
   secureCookies: false, // http://localhost
-  env: { FAMILY_PASSCODE: process.env.FAMILY_PASSCODE, ADMIN_PIN: process.env.ADMIN_PIN, SESSION_SECRET: process.env.SESSION_SECRET },
+  env: { FAMILY_PASSCODE: process.env.FAMILY_PASSCODE, SESSION_SECRET: process.env.SESSION_SECRET },
 });
 
 createServer(async (req, res) => {

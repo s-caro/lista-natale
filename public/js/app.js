@@ -1,9 +1,9 @@
 /**
  * app.js — the whole front end: start-up, routing, tab bar, pages.
  * Routes (in the address, after #):  (empty) = home,  #<member-id> = a person's list,
- * #admin = admin page.  Example: https://your-site.netlify.app/#stella
+ * Example: https://your-site.netlify.app/#stella
  */
-import { MEMBERS, FEATURES, LIMITS, ADMIN_MEMBER, memberById } from '../config.js';
+import { MEMBERS, FEATURES, LIMITS, memberById } from '../config.js';
 import { T } from './texts.js';
 import { api, ApiError, imageSrc } from './api.js';
 import { esc, safeUrl, parsePrice, $, toast, prefersReducedMotion } from './util.js';
@@ -15,7 +15,7 @@ import { compressImage } from './image.js';
 
 const app = document.getElementById('app');
 const state = {
-  session: { family: false, member: null, admin: false, pins: {} },
+  session: { family: false, member: null },
   counts: {},
   lists: {},            // last loaded lists (also kept by the service worker for offline)
   view: { sort: 'custom', filter: 'all', maxPrice: '' },
@@ -87,7 +87,6 @@ function route() {
   if (!state.session.family) return renderGate();
   renderTabbar(id);
   if (!id) return renderHome();
-  if (id === 'admin') return renderAdmin();
   if (memberById(id)) return renderPerson(id);
   app.innerHTML = `<section class="band empty"><p>${esc(T.notFound)}</p><a class="btn" href="#">${esc(T.navHome)}</a></section>`;
 }
@@ -129,8 +128,7 @@ function grid9(linkAttr) {
 function openMenu() {
   openSheet({
     title: T.menuTitle,
-    body: `<a class="menu-home" href="#" data-go="">${ICON.home}${esc(T.navHome)}</a>${grid9(true)}
-      ${state.session.adminEnabled ? `<p style="text-align:center;margin:16px 0 0"><a href="#admin" data-go="admin" style="color:var(--ink-2);display:inline-block;padding:12px">${esc(T.adminTitle)}</a></p>` : ''}`,
+    body: `<a class="menu-home" href="#" data-go="">${ICON.home}${esc(T.navHome)}</a>${grid9(true)}`,
   });
 }
 
@@ -154,57 +152,27 @@ function renderGate() {
       route();
     } catch (ex) {
       err.hidden = false;
-      err.textContent = ex.status === 429 ? T.pinLocked : ex.status === 0 ? T.offline : T.gateWrong;
+      err.textContent = ex.status === 429 ? T.tooMany : ex.status === 0 ? T.offline : T.gateWrong;
     }
   });
   $('#passcode').focus();
 }
 
-// ---------------------------------------------------------------- who are you + PIN
-async function openWho(preselect) {
+// ---------------------------------------------------------------- who are you (no PIN: the phone remembers it)
+async function openWho() {
   const s = await openSheet({ title: T.whoTitle, body: `<p style="margin-top:0">${esc(T.whoText)}</p>${grid9(false)}` });
-  s.el.querySelector('.grid9').addEventListener('click', (e) => {
+  s.el.querySelector('.grid9').addEventListener('click', async (e) => {
     const a = e.target.closest('a.card9');
     if (!a) return;
     e.preventDefault();
-    pinStep(s, a.getAttribute('href').slice(1));
-  });
-  if (preselect) pinStep(s, preselect);
-}
-
-function pinStep(sheet, id) {
-  const m = memberById(id);
-  const isNew = !state.session.pins?.[id];
-  sheet.el.querySelector('#sheetTitle').textContent = isNew ? T.pinCreateTitle(m.name) : T.pinEnterTitle(m.name);
-  const pinField = (fid, label, ac) => `<label class="field"><span>${esc(label)}</span>
-    <input id="${fid}" class="pin-input" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="6" autocomplete="${ac}" required></label>`;
-  sheet.el.querySelector('.sheet-body').innerHTML = `<form id="pinForm" novalidate>
-    <div style="display:flex;justify-content:center;margin-bottom:10px">${avatarHTML(m, 'lg')}</div>
-    <p>${esc(isNew ? T.pinCreateText : T.pinEnterText)}</p>
-    <input type="text" name="username" value="${esc(m.name)}" autocomplete="username" hidden>
-    ${pinField('pin1', T.pinLabel, isNew ? 'new-password' : 'current-password')}
-    ${isNew ? pinField('pin2', T.pinRepeatLabel, 'new-password') : ''}
-    <div class="form-error" id="pinErr" role="alert" hidden></div>
-    <button class="btn green block" type="submit">${esc(T.pinButton)}</button>
-    ${isNew ? '' : `<p style="font-size:15px;color:var(--ink-2)">${esc(T.pinForgot)}</p>`}
-  </form>`;
-  const pin1 = sheet.el.querySelector('#pin1');
-  pin1.focus();
-  sheet.el.querySelector('#pinForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const err = sheet.el.querySelector('#pinErr');
-    const show = (msg) => { err.hidden = false; err.textContent = msg; };
-    const pin = pin1.value.trim();
-    if (!/^\d{4,6}$/.test(pin)) return show(T.pinCreateText);
-    if (isNew && pin !== sheet.el.querySelector('#pin2').value.trim()) return show(T.pinMismatch);
+    const id = a.getAttribute('href').slice(1);
     try {
-      await api('POST', '/me', { member: id, pin });
+      await api('POST', '/me', { member: id });
       await refreshSession();
-      await sheet.close();
+      await s.close();
+      toast(T.hello(memberById(id).name));
       if (location.hash.slice(1) === id) route(); else location.hash = id;
-    } catch (ex) {
-      show(ex.status === 429 ? T.pinLocked : ex.status === 0 ? T.offline : T.pinWrong);
-    }
+    } catch (ex) { toast(errorText(ex)); }
   });
 }
 
@@ -230,7 +198,8 @@ function renderHome() {
       <li><span class="rule-ic">${ICON[r.icon] || ICON.gift}</span><div><h3>${esc(r.title)}</h3><p>${esc(r.text)}</p></div></li>`).join('')}</ol>
     <p style="text-align:center;margin-top:22px"><button class="btn gold" type="button" data-menu>${ICON.family}${esc(T.rulesCta)}</button></p>
   </section>
-  <footer class="foot">${esc(T.footer)}</footer>`;
+  <footer class="foot">${esc(T.footer)}
+    ${window.WL_DEMO ? '' : `<br><a href="/api/export" download style="display:inline-block;padding:12px">${esc(T.backup)}</a>`}</footer>`;
   tick();
   timer = setInterval(tick, 1000);
   api('GET', '/lists').then((r) => { state.counts = r.counts; }).catch(() => {}); // item counts for the menu
@@ -296,11 +265,9 @@ function drawPerson(id, list) {
     <div class="p-actions">
       <button class="btn gold" type="button" id="shareBtn">${ICON.share}${esc(T.share)}</button>
       ${owner ? `<button class="btn ghost" type="button" id="tagBtn">${ICON.edit}${esc(T.taglineEdit)}</button>` : ''}
-      ${!state.session.member && list.pinSet === false ? `<button class="btn ghost" type="button" id="claimBtn">${esc(T.pinCreateTitle(m.name))}</button>` : ''}
     </div>`;
   head.querySelector('#shareBtn').addEventListener('click', () => share(m));
   head.querySelector('#tagBtn')?.addEventListener('click', () => editTagline(id, list));
-  head.querySelector('#claimBtn')?.addEventListener('click', () => openWho(id));
 
   const v = state.view;
   let items = list.items.map((it, i) => ({ ...it, pos: i }));
@@ -331,12 +298,12 @@ function drawPerson(id, list) {
       : items.length === 0 ? emptyState(T.emptyFilter)
       : `<ul class="items">${items.map((it, i) => itemCard(it, list, { owner, canMove, first: i === 0, last: i === items.length - 1 })).join('')}</ul>`}
     ${!owner && FEATURES.reservations && list.items.length ? `<p class="secret">${ICON.lock.replace('<svg', '<svg style="width:16px;height:16px;display:inline;vertical-align:-2px"')} ${esc(T.secretNote)}</p>` : ''}
-    ${owner ? `<p style="text-align:center;margin-top:20px"><button class="btn ghost" type="button" id="logoutBtn">${esc(T.logout)}</button></p>` : ''}`;
+    ${state.session.member ? `<p style="text-align:center;margin-top:20px"><button class="btn ghost" type="button" id="logoutBtn">${esc(T.switchPerson(memberById(state.session.member).name))}</button></p>` : ''}`;
 
   band.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => { v.filter = b.dataset.filter; drawPerson(id, list); }));
   band.querySelector('#sortSel')?.addEventListener('change', (e) => { v.sort = e.target.value; drawPerson(id, list); });
   band.querySelector('#priceSel')?.addEventListener('change', (e) => { v.maxPrice = e.target.value; drawPerson(id, list); });
-  band.querySelector('#logoutBtn')?.addEventListener('click', async () => { await api('POST', '/logout'); await refreshSession(); route(); });
+  band.querySelector('#logoutBtn')?.addEventListener('click', async () => { await api('POST', '/logout'); await refreshSession(); openWho(); route(); });
   band.querySelector('.items')?.addEventListener('click', (e) => onItemAction(e, id, list));
 
   document.querySelector('.fab')?.remove();
@@ -381,7 +348,6 @@ function itemCard(it, list, { owner, canMove, first, last }) {
         <button class="btn ghost icon" type="button" data-act="down" aria-label="${esc(T.moveDown)}: ${esc(it.title)}" ${last ? 'disabled' : ''}>${ICON.down}</button>` : ''}
         <button class="btn ghost icon" type="button" data-act="delete" aria-label="${esc(T.delete)}: ${esc(it.title)}">${ICON.trash}</button>`
       : reserveUI}
-      ${!owner && list.canDeleteAny ? `<button class="btn ghost icon" type="button" data-act="delete" aria-label="${esc(T.delete)} (${esc(T.adminTag)}): ${esc(it.title)}">${ICON.trash}</button>` : ''}
     </div>
   </li>`;
 }
@@ -545,47 +511,6 @@ async function itemForm(id, item) {
     }
   });
   if (!item) setTimeout(() => form.url.focus({ preventScroll: true }), 80);
-}
-
-// ---------------------------------------------------------------- admin
-async function renderAdmin() {
-  document.title = `${T.adminTitle} · ${T.siteShort}`;
-  if (!state.session.admin) {
-    app.innerHTML = `<section class="gate"><form class="gate-card" id="admForm">
-      <h1>${esc(T.adminTitle)}</h1><p>${esc(T.adminText)}</p>
-      <input type="text" name="username" value="admin" autocomplete="username" hidden>
-      <label class="field"><span>${esc(T.adminPinLabel)}</span><input id="admPin" class="pin-input" type="password" inputmode="numeric" autocomplete="current-password" maxlength="20" required></label>
-      <div class="form-error" id="admErr" role="alert" hidden></div>
-      <button class="btn block" type="submit">${esc(T.adminLogin)}</button></form></section>`;
-    $('#admForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      try { await api('POST', '/admin/login', { pin: $('#admPin').value }); await refreshSession(); route(); }
-      catch (ex) { const er = $('#admErr'); er.hidden = false; er.textContent = ex.status === 429 ? T.pinLocked : T.pinWrong; }
-    });
-    return;
-  }
-  app.innerHTML = `<header class="p-head"><h1>${esc(T.adminTitle)}</h1><p class="tagline">${esc(T.adminCanDelete)}</p></header>
-    <section class="band snowband"><ul class="admin-list">${MEMBERS.map((m) => `<li>${avatarHTML(m, 'sm')}
-      <span class="who"><b>${esc(m.name)}</b><small>${esc(state.session.pins[m.id] ? T.adminPinSet : T.adminPinNotSet)}</small></span>
-      <button class="btn ghost" type="button" data-reset="${m.id}" ${state.session.pins[m.id] ? '' : 'disabled'}>${esc(T.adminReset)}</button></li>`).join('')}</ul>
-      <div style="display:grid;gap:12px;margin-top:20px">
-        ${window.WL_DEMO ? '' : `<a class="btn green block" href="/api/admin/export" download>${esc(T.adminBackup)}</a>`}
-        <button class="btn gold block" type="button" id="rmEx">${esc(T.adminRemoveExamples)}</button>
-        <button class="btn ghost block" type="button" id="admOut">${esc(T.adminLogout)}</button></div></section>`;
-  app.querySelector('.admin-list').addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-reset]');
-    if (!b) return;
-    const m = memberById(b.dataset.reset);
-    if (!(await confirmSheet(`${T.adminReset}: ${m.name}?`, T.adminReset))) return;
-    try { await api('POST', '/admin/reset-pin', { member: m.id }); await refreshSession(); renderAdmin(); toast(T.adminResetDone(m.name)); }
-    catch (ex) { toast(errorText(ex)); }
-  });
-  $('#rmEx').addEventListener('click', async () => {
-    if (!(await confirmSheet(`${T.adminRemoveExamples}?`, T.yesDelete))) return;
-    try { const r = await api('POST', '/admin/remove-examples'); state.lists = {}; toast(T.adminExamplesRemoved(r.removed)); }
-    catch (ex) { toast(errorText(ex)); }
-  });
-  $('#admOut').addEventListener('click', async () => { await api('POST', '/admin/logout'); await refreshSession(); location.hash = ''; });
 }
 
 boot();

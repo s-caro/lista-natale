@@ -11,7 +11,7 @@ import { MEMBERS } from '../config.js';
 const store = memoryStore();
 const app = createApp({
   store,
-  env: { ADMIN_PIN: '000000', SESSION_SECRET: 'preview-only-secret' },
+  env: { SESSION_SECRET: 'preview-only-secret' },
   secureCookies: false,
   unfurl: async () => ({ title: '' }),
 });
@@ -31,7 +31,7 @@ const ready = (async () => {
   const family = jar;
   for (const m of MEMBERS) {
     jar = family;
-    await raw('POST', '/me', { member: m.id, pin: '1234' });
+    await raw('POST', '/me', { member: m.id });
     tokens[m.id] = jar;
   }
   tokens[''] = family;

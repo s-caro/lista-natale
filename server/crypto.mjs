@@ -1,5 +1,5 @@
 /**
- * crypto.mjs — signed session tokens and PIN hashing.
+ * crypto.mjs — signed session tokens.
  * Uses only the standard Web Crypto API, so the same code runs on Netlify,
  * in Node (local dev, tests) and in the browser preview.
  */
@@ -52,21 +52,6 @@ export async function verifyToken(token, secret, now = Date.now()) {
   } catch {
     return null;
   }
-}
-
-const PIN_ITER = 120000;
-
-/** Hash a PIN with a random salt (PBKDF2-SHA256). Only the hash is stored, never the PIN. */
-export async function hashPin(pin, salt = globalThis.crypto.getRandomValues(new Uint8Array(16)), iter = PIN_ITER) {
-  const key = await subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
-  const bits = await subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, key, 256);
-  return { hash: b64urlFromBytes(new Uint8Array(bits)), salt: b64urlFromBytes(salt), iter };
-}
-
-export async function verifyPin(pin, stored) {
-  if (!stored || !stored.hash) return false;
-  const again = await hashPin(String(pin), bytesFromB64(stored.salt), stored.iter);
-  return safeEqual(again.hash, stored.hash);
 }
 
 export function randomId(bytes = 9) {

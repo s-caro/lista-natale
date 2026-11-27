@@ -69,12 +69,6 @@ export function validateTagline(value) {
   return cleanText(value, LIMITS.tagline, 'tagline');
 }
 
-/** A PIN is 4 to 6 digits. */
-export function validatePin(pin) {
-  if (typeof pin !== 'string' || !/^\d{4,6}$/.test(pin)) throw new ValidationError('pin', 'invalid');
-  return pin;
-}
-
 const MAGIC = {
   'image/jpeg': [0xff, 0xd8, 0xff],
   'image/png': [0x89, 0x50, 0x4e, 0x47],

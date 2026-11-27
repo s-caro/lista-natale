@@ -1,16 +1,16 @@
 /**
- * Tests for the rules that matter: who can edit, hidden reservations, admin,
+ * Tests for the rules that matter: who can edit, hidden reservations, backup,
  * input validation, escaping.   Run:  npm test
  */
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp, parseCookies } from '../server/core.mjs';
 import { memoryStore } from '../server/store-memory.mjs';
-import { validateItem, cleanUrl, validateImageBytes, validatePin, ValidationError } from '../server/validate.mjs';
+import { validateItem, cleanUrl, validateImageBytes, ValidationError } from '../server/validate.mjs';
 import { extractTitle } from '../server/unfurl.mjs';
 import { esc, safeUrl } from '../public/js/util.js';
 
-const ENV = { FAMILY_PASSCODE: '2412', ADMIN_PIN: '999999', SESSION_SECRET: 'test-secret-test-secret-test-secret' };
+const ENV = { FAMILY_PASSCODE: '2412', SESSION_SECRET: 'test-secret-test-secret-test-secret' };
 
 /** A tiny "browser" with its own cookie jar. */
 function client(app) {
@@ -29,10 +29,10 @@ const TEST_SEED = {
 };
 
 let store, app, anna, giorgia, susanna, anon;
-async function as(member, pin = '1234') {
+async function as(member) {
   const c = client(app);
   await c('POST', '/api/login', { passcode: '2412' });
-  if (member) assert.equal((await c('POST', '/api/me', { member, pin })).status, 200);
+  if (member) assert.equal((await c('POST', '/api/me', { member })).status, 200);
   return c;
 }
 
@@ -60,41 +60,38 @@ describe('family passcode', () => {
     const r = await app({ method: 'GET', path: '/api/lists/giorgia', query: new URLSearchParams(), cookies: { wl_s: 'eyJmIjoxLCJleHAiOjk5OTk5OTk5OTk5OTl9.fake' }, host: 'x.test' });
     assert.equal(r.status, 401);
   });
-  test('without FAMILY_PASSCODE the site is open for reading, but editing still needs a PIN', async () => {
-    const open = createApp({ store: memoryStore(), env: { ...ENV, FAMILY_PASSCODE: '' }, features: { reservations: true, seedInitialItems: true }, seed: TEST_SEED });
+  test('without FAMILY_PASSCODE (and without SESSION_SECRET) the site is open for reading; editing needs "Chi sei?"', async () => {
+    const open = createApp({ store: memoryStore(), env: {}, features: { reservations: true, seedInitialItems: true }, seed: TEST_SEED });
     const visitor = client(open);
     const list = await visitor('GET', '/api/lists/giorgia');
     assert.equal(list.status, 200);
     assert.equal(list.json.reservations, undefined);
     assert.equal((await visitor('GET', '/api/session')).json.passcode, false);
     assert.equal((await visitor('POST', '/api/lists/giorgia/items', { title: 'x' })).status, 401);
-    assert.equal((await visitor('POST', '/api/me', { member: 'giorgia', pin: '1234' })).status, 200);
+    assert.equal((await visitor('POST', '/api/me', { member: 'giorgia' })).status, 200);
     assert.equal((await visitor('POST', '/api/lists/giorgia/items', { title: 'x' })).status, 201);
-    const other = client(open);
-    assert.equal((await other('POST', '/api/me', { member: 'giorgia', pin: '0000' })).status, 401);
+    assert.equal((await visitor('POST', '/api/me', { member: 'nobody' })).status, 404);
   });
   test('missing environment variables give a clear error', async () => {
-    const bad = createApp({ store: memoryStore(), env: {} });
+    const bad = createApp({ store: memoryStore(), env: { FAMILY_PASSCODE: '1' } }); // a passcode needs SESSION_SECRET
     const r = await bad({ method: 'GET', path: '/api/session', query: new URLSearchParams(), cookies: {}, host: 'x' });
     assert.equal(r.json.error, 'missing_env');
   });
 });
 
-describe('PIN', () => {
-  test('is stored only hashed', async () => {
-    const rec = await store.get('member/giorgia');
-    assert.ok(rec.pin.hash && rec.pin.salt);
-    assert.ok(!JSON.stringify(rec).includes('"1234"'));
-  });
-  test('a wrong PIN is refused and locks after 5 tries', async () => {
+describe('"Chi sei?" (no PIN)', () => {
+  test('picking a person is remembered and can be changed', async () => {
     const c = await as(null);
-    for (let i = 0; i < 5; i++) assert.equal((await c('POST', '/api/me', { member: 'giorgia', pin: '0000' })).status, 401);
-    assert.equal((await c('POST', '/api/me', { member: 'giorgia', pin: '1234' })).status, 429);
+    assert.equal((await c('GET', '/api/session')).json.member, null);
+    await c('POST', '/api/me', { member: 'stella' });
+    assert.equal((await c('GET', '/api/session')).json.member, 'stella');
+    await c('POST', '/api/logout');
+    assert.equal((await c('GET', '/api/session')).json.member, null);
   });
-  test('must be 4-6 digits', () => {
-    assert.throws(() => validatePin('12'), ValidationError);
-    assert.throws(() => validatePin('abcd'), ValidationError);
-    assert.equal(validatePin('123456'), '123456');
+  test('nothing about PINs is stored', async () => {
+    await giorgia('PUT', '/api/lists/giorgia/tagline', { tagline: 'Ciao' });
+    const rec = await store.get('member/giorgia');
+    assert.deepEqual(Object.keys(rec).sort(), ['items', 'tagline']);
   });
 });
 
@@ -110,7 +107,7 @@ describe('who can edit', () => {
     r = await giorgia('DELETE', `/api/lists/giorgia/items/${id}`);
     assert.ok(!r.json.items.some((i) => i.id === id));
   });
-  test('others (and people without a PIN) cannot change a list', async () => {
+  test('others (and visitors who did not say who they are) cannot change a list', async () => {
     const items = (await giorgia('GET', '/api/lists/giorgia')).json.items;
     const id = items[0].id;
     for (const c of [anna, anon]) {
@@ -151,7 +148,7 @@ describe('surprise-safe reservations', () => {
     assert.ok(!JSON.stringify(r.json).includes('michele'));
     assert.ok(!('reserved' in r.json.items.find((i) => i.id === id)));
   });
-  test('people without a PIN do not see reservations (the owner could log out to peek)', async () => {
+  test('visitors who did not say who they are do not see reservations', async () => {
     await reserveFirst();
     assert.equal((await anon('GET', '/api/lists/giorgia')).json.reservations, undefined);
   });
@@ -177,32 +174,17 @@ describe('surprise-safe reservations', () => {
   });
 });
 
-describe('admin', () => {
-  test('wrong admin PIN is refused', async () => {
-    assert.equal((await susanna('POST', '/api/admin/login', { pin: '1' })).status, 401);
-    assert.equal((await susanna('POST', '/api/admin/reset-pin', { member: 'giorgia' })).status, 403);
+describe('backup', () => {
+  test('exports every list but never the reservations', async () => {
+    const id = (await giorgia('GET', '/api/lists/giorgia')).json.items[0].id;
+    await anna('POST', `/api/lists/giorgia/items/${id}/reserve`);
+    const backup = (await giorgia('GET', '/api/export')).json;
+    assert.equal(backup.lists.giorgia.items.length, 2);
+    assert.ok(!JSON.stringify(backup).includes('reserv') && !JSON.stringify(backup).includes('"by"'));
   });
-  test('admin resets a PIN: the old login stops working, a new PIN can be chosen', async () => {
-    assert.equal((await susanna('POST', '/api/admin/login', { pin: '999999' })).status, 200);
-    assert.equal((await susanna('POST', '/api/admin/reset-pin', { member: 'giorgia' })).status, 200);
-    assert.equal((await giorgia('POST', '/api/lists/giorgia/items', { title: 'x' })).status, 401);
-    const g2 = await as('giorgia', '5678');
-    assert.equal((await g2('POST', '/api/lists/giorgia/items', { title: 'x' })).status, 201);
-  });
-  test('admin can delete any item and remove all examples; admin does not see own reservations', async () => {
-    await susanna('POST', '/api/admin/login', { pin: '999999' });
+  test('owners delete only their own items', async () => {
     const id = (await susanna('GET', '/api/lists/michele')).json.items[0].id;
-    assert.equal((await susanna('DELETE', `/api/lists/michele/items/${id}`)).status, 200);
-    assert.equal((await susanna('PUT', '/api/lists/giorgia/tagline', { tagline: 'x' })).status, 403); // delete only
-    const r = await susanna('POST', '/api/admin/remove-examples');
-    assert.ok(r.json.removed > 0);
-    assert.equal((await susanna('GET', '/api/lists/michele')).json.items.length, 0);
-    assert.deepEqual((await susanna('GET', '/api/lists/giorgia')).json.items.map((i) => i.title), ['Libro']);
-    const backup = (await susanna('GET', '/api/admin/export')).json;
-    assert.ok(backup.lists.giorgia && !JSON.stringify(backup).includes('reserv') && !JSON.stringify(backup).includes('hash'));
-    assert.equal((await giorgia('GET', '/api/admin/export')).status, 403);
-    const own = (await susanna('GET', '/api/lists/susanna')).json;
-    assert.equal(own.reservations, undefined);
+    assert.equal((await susanna('DELETE', `/api/lists/michele/items/${id}`)).status, 403);
   });
 });
 
@@ -247,7 +229,7 @@ describe('validation and XSS', () => {
     const big = new Uint8Array(400 * 1024); big.set([0xff, 0xd8, 0xff]);
     assert.throws(() => validateImageBytes('image/jpeg', big), /too_big/);
   });
-  test('image upload needs a PIN and is served only to the family', async () => {
+  test('image upload needs "Chi sei?" and is served only to the family', async () => {
     const data = Buffer.from([0xff, 0xd8, 0xff, ...new Array(50).fill(1)]).toString('base64');
     assert.equal((await anon('POST', '/api/images', { type: 'image/jpeg', data })).status, 401);
     const r = await giorgia('POST', '/api/images', { type: 'image/jpeg', data });
