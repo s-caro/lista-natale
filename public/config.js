@@ -3,18 +3,21 @@
  * Shared by the browser AND the server (the server imports this same file).
  *
  * To add a person: add one line to MEMBERS (id = lowercase, no spaces/accents).
- * Optional avatar: public/avatars/<id>.png (falls back to a drawn placeholder).
+ * character: one of the 9 drawn cartoon characters in public/js/characters.js
+ *   (elfo, renna, pupazzo, pinguino, zenzero, bimbo, nonna, orso, soldatino) — swap them freely.
+ *   Without a character, the avatar is a coloured circle with the initial and a Santa hat.
+ * A photo in public/avatars/<id>.png always wins over the drawing.
  */
 export const MEMBERS = [
-  { id: 'giorgia',    name: 'Giorgia',    color: '#c8102e' },
-  { id: 'susanna',    name: 'Susanna',    color: '#1f7a4d' },
-  { id: 'stella',     name: 'Stella',     color: '#d4a017' },
-  { id: 'michele',    name: 'Michele',    color: '#2b5fa8' },
-  { id: 'leonardo',   name: 'Leonardo',   color: '#8a3ab9' },
-  { id: 'alessandra', name: 'Alessandra', color: '#e0621b' },
-  { id: 'stefano',    name: 'Stefano',    color: '#0e8a8a' },
-  { id: 'silvia',     name: 'Silvia',     color: '#c2185b' },
-  { id: 'ludovica',   name: 'Ludovica',   color: '#5b7d1a' },
+  { id: 'giorgia',    name: 'Giorgia',    color: '#c8102e', character: 'soldatino' },
+  { id: 'susanna',    name: 'Susanna',    color: '#1f7a4d', character: 'renna' },
+  { id: 'stella',     name: 'Stella',     color: '#d4a017', character: 'bimbo' },
+  { id: 'michele',    name: 'Michele',    color: '#2b5fa8', character: 'elfo' },
+  { id: 'leonardo',   name: 'Leonardo',   color: '#8a3ab9', character: 'pupazzo' },
+  { id: 'alessandra', name: 'Alessandra', color: '#e0621b', character: 'orso' },
+  { id: 'stefano',    name: 'Stefano',    color: '#0e8a8a', character: 'pinguino' },
+  { id: 'silvia',     name: 'Silvia',     color: '#c2185b', character: 'zenzero' },
+  { id: 'ludovica',   name: 'Ludovica',   color: '#5b7d1a', character: 'nonna' },
 ];
 
 export const FEATURES = {

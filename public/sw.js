@@ -5,12 +5,12 @@
  *  - Saving needs the network: offline writes get a clear "offline" answer.
  * Bump VERSION after changing files so phones download the new version.
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `shell-${VERSION}`;
 const DATA = 'data-v1';
 const FILES = [
   './', 'index.html', 'css/style.css', 'config.js', 'manifest.webmanifest',
-  'js/app.js', 'js/api.js', 'js/texts.js', 'js/util.js', 'js/avatar.js', 'js/hero.js', 'js/icons.js', 'js/sheet.js', 'js/image.js',
+  'js/app.js', 'js/api.js', 'js/texts.js', 'js/util.js', 'js/avatar.js', 'js/characters.js', 'js/hero.js', 'js/icons.js', 'js/sheet.js', 'js/image.js',
   'fonts/fredoka.woff2', 'fonts/mountains-of-christmas-700.woff2', 'icons/icon.svg', 'icons/icon-192.png',
 ];
 

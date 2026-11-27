@@ -166,6 +166,7 @@ main { position: relative; z-index: 2; }
 /* avatars */
 .av { position: relative; display: inline-block; flex: none; border-radius: 50%; }
 .av svg, .av img { width: 100%; height: 100%; }
+.av.ch { border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 4px 10px rgba(0,0,0,.25); }
 .av img { position: absolute; inset: 0; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 0 0 3px var(--c); }
 .av-sm { width: 40px; height: 40px; }
 .av-md { width: clamp(64px, 21vw, 96px); height: clamp(64px, 21vw, 96px); }
@@ -343,3 +344,4 @@ footer.foot { text-align: center; color: var(--muted); font-size: 14px; padding:
   .sheet, .sheet-back, .card9, #toast { transition: none; }
 }
 #listBand { padding-bottom: 104px; }
+.menu-home svg { width: 28px; height: 28px; flex: none; }

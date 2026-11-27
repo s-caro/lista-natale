@@ -1,9 +1,10 @@
 /**
  * avatar.js — avatars.
- * Uses public/avatars/<id>.png when it exists; otherwise a drawn placeholder:
- * a coloured circle with the initial and a Santa hat (original artwork).
+ * Uses public/avatars/<id>.png when it exists; otherwise the member's cartoon character
+ * (public/js/characters.js), or a coloured circle with the initial and a Santa hat.
  */
 import { esc } from './util.js';
+import { characterSVG } from './characters.js';
 
 /** Inline SVG placeholder for one member. */
 export function placeholderSVG(member) {
@@ -36,7 +37,8 @@ export function avatarHTML(member, size = 'md') {
   const photo = missing.has(member.id)
     ? ''
     : `<img src="avatars/${member.id}.png" alt="" width="96" height="96" loading="lazy" decoding="async" data-av="${member.id}">`;
-  return `<span class="av av-${size}" style="--c:${member.color}">${placeholderSVG(member)}${photo}</span>`;
+  const drawing = member.character ? characterSVG(member.character, member.color) : '';
+  return `<span class="av av-${size}${drawing ? ' ch' : ''}" style="--c:${member.color}">${drawing || placeholderSVG(member)}${photo}</span>`;
 }
 
 /** Call once: hides broken avatar images (missing files) and remembers them. */

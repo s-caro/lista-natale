@@ -76,14 +76,25 @@ Da quel momento, ogni modifica al codice che carichi su GitHub viene pubblicata 
 - **Prenotare:** «Lo compro io!» è disponibile dopo aver scelto chi sei, sulle liste degli altri. Si possono annullare solo le proprie prenotazioni.
 - **Prenotazioni:** si spengono mettendo `reservations: false` in `public/config.js`.
 
-## 4. Avatar (le foto o i cartoni)
+## 4. Avatar (i personaggi dei cartoni)
 
-Metti le immagini in `public/avatars/`, con questi nomi esatti:
-`giorgia.png, susanna.png, stella.png, michele.png, leonardo.png, alessandra.png, stefano.png, silvia.png, ludovica.png`.
+Ogni persona ha un personaggio natalizio disegnato apposta (originale, in SVG), assegnato a caso:
 
-- Meglio se quadrate, circa **256×256 px** e **sotto i 60 KB** ciascuna. Il sito le mostra in un cerchio.
-- Se un file manca, il sito disegna l'avatar segnaposto (un cerchio colorato con l'iniziale e il cappello di Babbo Natale). Non serve cambiare il codice.
-- Dopo aver aggiunto le immagini, cambia `VERSION` in `public/sw.js` (per esempio in `'v2'`), così i telefoni con il sito installato le scaricano.
+| Persona | Personaggio |
+|---|---|
+| Giorgia | il soldatino di legno |
+| Susanna | la renna in sciarpa |
+| Stella | il bimbo col berretto |
+| Michele | l'elfo pasticcione |
+| Leonardo | il pupazzo di neve |
+| Alessandra | l'orso polare coi paraorecchie |
+| Stefano | il pinguino freddoloso |
+| Silvia | l'omino di pan di zenzero |
+| Ludovica | la nonna che sferruzza |
+
+- **Scambiare i personaggi:** in `public/config.js` cambia `character:` della persona. Le chiavi sono `soldatino, renna, bimbo, elfo, pupazzo, orso, pinguino, zenzero, nonna`. I disegni sono in `public/js/characters.js`.
+- **Usare una foto al posto del disegno:** mettila in `public/avatars/` con il nome esatto (`giorgia.png`, `susanna.png`, `stella.png`, `michele.png`, `leonardo.png`, `alessandra.png`, `stefano.png`, `silvia.png`, `ludovica.png`). Meglio se quadrata, circa **256×256 px** e **sotto i 60 KB**. La foto vince sempre sul disegno; se il file manca, torna il disegno. Non serve cambiare il codice.
+- Dopo aver cambiato avatar o personaggi, cambia `VERSION` in `public/sw.js` (per esempio `'v4'`), così i telefoni con il sito installato si aggiornano.
 
 ## 5. Aggiungere o rinominare una persona, cambiare i testi
 
@@ -131,7 +142,8 @@ public/                  ← il sito (Netlify pubblica questa cartella)
   js/app.js              ← pagine: home con le regole, pagina persona, modulo, menu
   js/texts.js            ← TUTTI I TESTI (italiano)
   js/hero.js             ← il disegno SVG della casa
-  js/avatar.js           ← avatar e segnaposto
+  js/avatar.js           ← avatar (foto, personaggio o segnaposto)
+  js/characters.js       ← i 9 personaggi disegnati
   js/sheet.js            ← pannelli dal basso e a tutto schermo
   js/image.js            ← rimpicciolisce le foto sul telefono prima di caricarle
   js/api.js, util.js, icons.js, demo-api.js

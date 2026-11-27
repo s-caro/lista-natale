@@ -1,5 +1,6 @@
-Metti qui le immagini, quadrate, circa 256x256 px, sotto i 60 KB:
+Facoltativo: una foto qui sostituisce il personaggio disegnato della persona.
+Quadrata, circa 256x256 px, sotto i 60 KB, con questi nomi:
 giorgia.png susanna.png stella.png michele.png leonardo.png
 alessandra.png stefano.png silvia.png ludovica.png
-Se un file manca, il sito mostra l'avatar disegnato. Non serve cambiare il codice.
+Se il file manca, si vede il personaggio disegnato. Non serve cambiare il codice.
 Dopo averle aggiunte, cambia VERSION in public/sw.js per aggiornare i telefoni.
