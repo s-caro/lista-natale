@@ -35,10 +35,10 @@ const ready = (async () => {
     tokens[m.id] = jar;
   }
   tokens[''] = family;
-  // An example reservation: Giorgia will buy Ludovica's first present.
+  // An example reservation: Giorgia will buy Stella's first present.
   jar = tokens.giorgia;
-  const lud = (await raw('GET', '/lists/ludovica')).json;
-  if (lud.items[0]) await raw('POST', `/lists/ludovica/items/${lud.items[0].id}/reserve`);
+  const ste = (await raw('GET', '/lists/stella')).json;
+  if (ste.items[0]) await raw('POST', `/lists/stella/items/${ste.items[0].id}/reserve`);
   jar = tokens.susanna;
 })();
 

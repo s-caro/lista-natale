@@ -5,7 +5,7 @@ const b = await chromium.launch({ executablePath: process.env.CHROME || undefine
 const css = '#demo{display:none!important} body{position:relative} .tabbar{position:absolute!important} .fab{position:absolute!important;bottom:calc(var(--tab-h) + 14px)!important}';
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
 const p = await ctx.newPage();
-for (const [name, hash] of [['home', ''], ['person-ludovica', 'ludovica'], ['empty-michele', 'michele'], ['own-list-susanna', 'susanna']]) {
+for (const [name, hash] of [['home', ''], ['person-stella', 'stella'], ['empty-michele', 'michele'], ['own-list-susanna', 'susanna']]) {
   await p.goto(base);
   await p.waitForSelector('.rule-list');
   if (hash) await p.evaluate((h) => { location.hash = h; }, hash);

@@ -19,15 +19,7 @@ export const INITIAL_ITEMS = {
   michele: [],
   leonardo: [],
   alessandra: [],
-  stefano: [
-    { title: 'Batteria DeWalt DCB184 18V XR 5Ah', url: 'https://amzn.eu/d/0bfyx1DL', note: 'Batteria agli ioni di litio con indicatore di carica a LED' },
-  ],
+  stefano: [],
   silvia: [],
-  ludovica: [
-    { title: 'Borraccia Care Bears da 1 litro', url: 'https://onelink.shein.com/62/69fjdg3ugsy3?shc=2_RFRlOOp7uOE', note: 'Rosa e blu, con manico' },
-    { title: 'Federe Care Bears (2 pezzi)', url: 'https://onelink.shein.com/62/69fjehlg3ekb?shc=2_RFRlUFniCdd', note: 'Viola e rosa, in raso' },
-    { title: 'Coperta in pile Care Bears con cuori', url: 'https://onelink.shein.com/62/69fjkeos8mja?shc=2_RFRRs7uhbGt' },
-    { title: 'Pochette per trucchi Care Bears', url: 'https://onelink.shein.com/62/69fjpq2s58ul?shc=2_RFRRGf0a7sA', note: 'Grande, con cerniera e manico' },
-    { title: 'Portafoglio Care Bears con nuvola arcobaleno', url: 'https://onelink.shein.com/62/69fjv3fsqgyy?shc=2_RFRqcIyeKdd', note: 'Corto, con cerniera' },
-  ],
+  ludovica: [],
 };
