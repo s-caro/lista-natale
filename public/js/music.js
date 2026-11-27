@@ -89,7 +89,35 @@ function schedule() {
   }
 }
 
-export async function play() {
+/** A silent WAV played through an <audio> element: on iPhone this switches the page to the
+ *  "media playback" audio category, so the music is heard even with the silent switch on. */
+let silentEl = null;
+function silentWav() {
+  const n = 800; // 0.1 s at 8 kHz, 8-bit mono, all silence
+  const b = new Uint8Array(44 + n);
+  const v = new DataView(b.buffer);
+  const str = (o, t) => [...t].forEach((c, i) => { b[o + i] = c.charCodeAt(0); });
+  str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
+  v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, 'data'); v.setUint32(40, n, true);
+  b.fill(128, 44);
+  let bin = '';
+  b.forEach((x) => { bin += String.fromCharCode(x); });
+  return `data:audio/wav;base64,${btoa(bin)}`;
+}
+
+/**
+ * Start (or resume) the music. MUST be called directly inside a tap/click handler,
+ * with nothing awaited before it: iPhones only allow sound that starts within the tap.
+ */
+export function play() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* iOS 17+ only */ }
+  if (!silentEl) {
+    silentEl = new Audio(silentWav());
+    silentEl.loop = true;
+    silentEl.setAttribute('playsinline', '');
+  }
+  silentEl.play().catch(() => {});
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
@@ -107,16 +135,31 @@ export async function play() {
     delay.connect(ctx.destination);
     song = buildSong();
   }
-  await ctx.resume();
-  nextTime = Math.max(nextTime, ctx.currentTime + 0.05);
-  clearInterval(timer);
-  timer = setInterval(schedule, 150);
-  schedule();
+  // iOS "unlock": play one silent sample inside the tap, then resume.
+  const buf = ctx.createBuffer(1, 1, 22050);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(ctx.destination);
+  src.start(0);
+  const resumed = ctx.resume();
+  const go = () => {
+    nextTime = Math.max(nextTime, ctx.currentTime + 0.05);
+    clearInterval(timer);
+    timer = setInterval(schedule, 150);
+    schedule();
+  };
+  (resumed && resumed.then ? resumed : Promise.resolve()).then(go, go);
   return true;
+}
+
+/** Inside a tap: if the phone suspended the audio (screen locked, other app), start it again. */
+export function ensureRunning() {
+  if (ctx && ctx.state !== 'running') play();
 }
 
 export function pause() {
   clearInterval(timer);
   timer = null;
+  silentEl?.pause();
   ctx?.suspend();
 }

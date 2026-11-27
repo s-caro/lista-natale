@@ -12,6 +12,7 @@ import { heroSVG } from './hero.js';
 import { ICON } from './icons.js';
 import { openSheet, closeSheet, confirmSheet } from './sheet.js';
 import { compressImage } from './image.js';
+import * as music from './music.js'; // small (~5 KB); imported up front so it can start inside the tap (iPhone)
 
 const app = document.getElementById('app');
 const state = {
@@ -60,31 +61,30 @@ function toggleSnow() {
 // ---------------------------------------------------------------- music (public-domain carols, synthesized)
 // On by default, but browsers only allow sound after a tap: it starts at the first tap on the page.
 // The "Musica" button turns it off/on; the choice is remembered on the phone.
-let music = null;          // the music module, loaded only when needed (keeps the homepage light)
 let musicPlaying = false;
 const musicWanted = () => { try { return localStorage.getItem('wl-music') !== 'off'; } catch { return true; } };
 
-async function startMusic() {
-  music ||= await import('./music.js');
-  musicPlaying = await music.play();
+/** Called synchronously inside the tap: iPhones block sound started later. */
+function startMusic() {
+  musicPlaying = music.play();
   renderTabbar();
 }
 function stopMusic() {
-  music?.pause();
+  music.pause();
   musicPlaying = false;
   renderTabbar();
 }
 function setupMusic() {
-  const firstTap = (e) => {
-    document.removeEventListener('pointerdown', firstTap, true);
-    document.removeEventListener('keydown', firstTap, true);
+  // iPhone counts only touchend / click (not touchstart or pointerdown) as a tap that may start sound.
+  let triedOnce = false;
+  const onTap = (e) => {
     if (e.target.closest?.('[data-music]')) return; // the button itself decides
-    if (musicWanted()) startMusic();
+    if (musicPlaying) { music.ensureRunning(); return; } // e.g. back from another app: iPhone needs a tap
+    if (!triedOnce && musicWanted()) { triedOnce = true; startMusic(); }
   };
-  document.addEventListener('pointerdown', firstTap, true);
-  document.addEventListener('keydown', firstTap, true);
+  ['touchend', 'click', 'keydown'].forEach((t) => document.addEventListener(t, onTap, true));
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) music?.pause();
+    if (document.hidden) music.pause();
     else if (musicPlaying) music.play();
   });
 }
