@@ -1,7 +1,7 @@
 /**
  * Netlify Function: every request to /api/* arrives here and is passed to server/core.mjs.
  * Secrets come from environment variables set in the Netlify dashboard
- * (Site configuration -> Environment variables): FAMILY_PASSCODE, ADMIN_PIN, SESSION_SECRET.
+ * (Project configuration -> Environment variables): SESSION_SECRET, ADMIN_PIN and, optionally, FAMILY_PASSCODE.
  */
 import { createApp, parseCookies } from '../../server/core.mjs';
 import { blobsStore } from '../../server/store-blobs.mjs';

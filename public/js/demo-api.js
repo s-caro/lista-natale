@@ -11,7 +11,7 @@ import { MEMBERS } from '../config.js';
 const store = memoryStore();
 const app = createApp({
   store,
-  env: { FAMILY_PASSCODE: 'demo', ADMIN_PIN: '000000', SESSION_SECRET: 'preview-only-secret' },
+  env: { ADMIN_PIN: '000000', SESSION_SECRET: 'preview-only-secret' },
   secureCookies: false,
   unfurl: async () => ({ title: '' }),
 });

@@ -1,8 +1,8 @@
 # 🎄 Mamma, ho perso la lista! · La lista di Natale della famiglia
 
 Un piccolo sito pensato per il telefono, per 9 fratelli e sorelle. La homepage spiega le
-regole; ogni persona ha la sua pagina con la sua lista dei desideri. Tutti possono leggere
-tutte le liste, ma solo il proprietario può modificare la propria. Gli altri possono
+regole; ogni persona ha la sua pagina con la sua lista dei desideri. Chiunque abbia il link
+può leggere tutte le liste, ma solo il proprietario può modificare la propria. Gli altri possono
 prenotare in segreto un regalo con «Lo compro io!», così nessuno compra due volte la stessa
 cosa, e il proprietario non lo scopre mai.
 
@@ -53,13 +53,13 @@ Esiste anche un'**anteprima senza server**. Esegui `npm run preview` e apri la c
 
 1. **Metti il codice su GitHub.** Su github.com clicca **New repository**, chiamalo per esempio `lista-natale` e scegli **Private**. Poi clicca **uploading an existing file** e trascina *il contenuto* di questa cartella: tutto tranne `node_modules`, `data`, `preview-dist` e `.env`. Clicca **Commit changes**.
 2. **Crea il sito su Netlify.** Vai su [app.netlify.com](https://app.netlify.com) e clicca **Sign up with GitHub**. Poi scegli **Add new project → Import an existing project → GitHub** e seleziona `lista-natale`. Netlify legge da solo `netlify.toml`, quindi non toccare le impostazioni. Clicca **Deploy**.
-3. **Imposta i 3 segreti.** Nel sito vai in **Project configuration → Environment variables → Add a variable**:
+3. **Imposta i segreti.** Nel sito vai in **Project configuration → Environment variables → Add a variable**:
 
    | Nome | Valore | Esempio |
    |---|---|---|
-   | `FAMILY_PASSCODE` | il codice che tutti scrivono per entrare (i numeri sono i più comodi sul telefono) | `24122026` |
-   | `ADMIN_PIN` | il tuo PIN da admin (Susanna), diverso dal tuo PIN personale | `739104` |
    | `SESSION_SECRET` | un testo lungo e casuale, almeno 32 caratteri | `k3J9...` (premi tasti a caso) |
+   | `ADMIN_PIN` | il tuo PIN da admin (Susanna), diverso dal tuo PIN personale | `739104` |
+   | `FAMILY_PASSCODE` | **facoltativo, di solito da non mettere.** Senza, chiunque abbia il link legge le liste. Se un giorno vuoi un codice d'ingresso, aggiungilo qui | `24122026` |
 
 4. **Ripubblica** il sito perché usi le variabili: **Deploys → Trigger deploy → Deploy project**.
 5. Apri l'indirizzo che ti dà Netlify, per esempio `https://lista-natale.netlify.app`. Puoi cambiarlo in **Project configuration → Change project name**.
@@ -71,7 +71,7 @@ Da quel momento, ogni modifica al codice che carichi su GitHub viene pubblicata 
 
 ## 3. Codice di famiglia, PIN e admin
 
-- **Codice di famiglia** (`FAMILY_PASSCODE`): apre il sito. Per cambiarlo modifica la variabile e ripubblica. Il cambio **fa uscire tutti**.
+- **Accesso libero in lettura:** senza `FAMILY_PASSCODE` il sito si apre direttamente e chiunque abbia il link può leggere le liste. Le pagine chiedono ai motori di ricerca di non indicizzarle. Se un giorno vuoi un codice d'ingresso, aggiungi la variabile `FAMILY_PASSCODE` e ripubblica: comparirà la schermata «Chi bussa?» e nelle regole la voce sul codice.
 - **PIN personale** (da 4 a 6 cifre): ognuno lo sceglie la prima volta che tocca «Chi sei?» e sceglie la sua faccia. Serve per modificare la propria lista e per prenotare i regali degli altri. Viene salvato solo in forma cifrata (hash PBKDF2 con sale). Dopo 5 tentativi sbagliati si blocca per 10 minuti.
 - **Admin** (tu): apri *Famiglia → Stanza dei bottoni*, oppure vai su `/#admin`, e scrivi `ADMIN_PIN`. Da lì puoi:
   - **azzerare il PIN** di qualcuno: ne sceglierà uno nuovo, e i vecchi accessi smettono di funzionare;
@@ -122,8 +122,8 @@ Il sito si apre a tutto schermo come un'app. Le ultime liste aperte restano legg
 
 Questo sistema **mantiene onesti i familiari onesti**. **Non** è fatto per resistere a un attaccante determinato.
 
-- Cosa fa: tutti i controlli (codice di famiglia, PIN, modifiche solo del proprietario, prenotazioni nascoste, admin) avvengono **sul server**, mai solo nel browser. Le sessioni sono cookie firmati e non leggibili dagli script. I PIN sono salvati solo cifrati. Ci sono limiti ai tentativi per codice, PIN e PIN admin. Tutti i testi scritti dagli utenti vengono resi innocui (niente XSS). I link devono essere `http(s)`. Delle foto caricate si controllano il tipo reale e la dimensione. Le richieste da altri siti vengono rifiutate, ed è attiva una Content-Security-Policy rigida.
-- Cosa non fa: un PIN di 4–6 cifre è corto. Chi conosce il PIN di un altro può entrare come lui, e quindi potrebbe vedere le prenotazioni sulla propria lista entrando come un fratello. La prima persona che apre una pagina senza PIN potrebbe sceglierlo al posto del proprietario (l'admin può azzerarlo). Non ci sono email né recupero dell'account. **Non salvare qui niente di privato.**
+- Cosa fa: tutti i controlli (PIN, modifiche solo del proprietario, prenotazioni nascoste, admin) avvengono **sul server**, mai solo nel browser. Le sessioni sono cookie firmati e non leggibili dagli script. I PIN sono salvati solo cifrati. Ci sono limiti ai tentativi per codice, PIN e PIN admin. Tutti i testi scritti dagli utenti vengono resi innocui (niente XSS). I link devono essere `http(s)`. Delle foto caricate si controllano il tipo reale e la dimensione. Le richieste da altri siti vengono rifiutate, ed è attiva una Content-Security-Policy rigida. Le prenotazioni si vedono solo dopo aver inserito il proprio PIN.
+- Cosa non fa: senza codice di famiglia **le liste sono leggibili da chiunque abbia il link**. Un PIN di 4–6 cifre è corto. Chi conosce il PIN di un altro può entrare come lui, e quindi potrebbe vedere le prenotazioni sulla propria lista entrando come un fratello. La prima persona che apre una pagina senza PIN potrebbe sceglierlo al posto del proprietario (l'admin può azzerarlo). Non ci sono email né recupero dell'account. **Non salvare qui niente di privato.**
 - Il riempimento automatico del titolo da un link legge solo pagine pubbliche `http(s)`, rifiuta indirizzi locali o privati e rinuncia dopo 4 secondi. Molti grandi negozi lo bloccano: in quel caso si scrive il titolo a mano.
 
 ## Struttura delle cartelle

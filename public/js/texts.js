@@ -16,7 +16,7 @@ export const T = {
   rulesTitle: 'Le regole della casa',
   rulesIntro: 'Poche regole, zero trappole (quasi).',
   rules: [
-    { icon: 'lock', title: 'Entra con il codice', text: 'Il codice di famiglia apre la porta. Il telefono può ricordarlo per te.' },
+    { icon: 'lock', title: 'Entra con il codice', text: 'Il codice di famiglia apre la porta. Il telefono può ricordarlo per te.', passcode: true },
     { icon: 'gift', title: 'Dicci chi sei', text: 'Tocca «Chi sei?», scegli la tua faccia e crea il tuo PIN segreto (da 4 a 6 cifre).' },
     { icon: 'edit', title: 'Scrivi la tua lista', text: 'Solo tu puoi aggiungere, modificare, riordinare ed eliminare i tuoi desideri.' },
     { icon: 'family', title: 'Sbircia le liste degli altri', text: 'Apri il menu «Famiglia» in basso e tocca una faccia per vedere la sua lista.' },

@@ -226,7 +226,7 @@ function renderHome() {
   <section class="band rules" aria-labelledby="rulesTitle">
     <h2 id="rulesTitle">${esc(T.rulesTitle)}</h2>
     <p class="hint">${esc(T.rulesIntro)}</p>
-    <ol class="rule-list">${T.rules.filter((r) => !r.reservations || FEATURES.reservations).map((r) => `
+    <ol class="rule-list">${T.rules.filter((r) => (!r.reservations || FEATURES.reservations) && (!r.passcode || state.session.passcode)).map((r) => `
       <li><span class="rule-ic">${ICON[r.icon] || ICON.gift}</span><div><h3>${esc(r.title)}</h3><p>${esc(r.text)}</p></div></li>`).join('')}</ol>
     <p style="text-align:center;margin-top:22px"><button class="btn gold" type="button" data-menu>${ICON.family}${esc(T.rulesCta)}</button></p>
   </section>

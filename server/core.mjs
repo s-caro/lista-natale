@@ -1,7 +1,8 @@
 /**
  * core.mjs — ALL the server rules of the wishlist, independent of the hosting.
  *
- *   - Family passcode  -> a signed session cookie (needed for everything).
+ *   - Family passcode  -> OPTIONAL (env FAMILY_PASSCODE). If set, it is needed to read anything;
+ *                         if not set, anyone with the link can read the lists (but not edit).
  *   - Personal PIN     -> proves "I am <member>" (needed to edit and to reserve).
  *   - Admin PIN        -> reset PINs, remove any item, remove the examples.
  *   - Reservations are stored apart from the lists and are NEVER sent to the list owner.
@@ -31,7 +32,9 @@ class HttpError extends Error {
 }
 
 export function createApp({ store, env, unfurl = null, now = () => Date.now(), features = FEATURES, secureCookies = true, seed = INITIAL_ITEMS }) {
-  const secret = () => `${env.SESSION_SECRET}|${env.FAMILY_PASSCODE}`; // changing the passcode logs everybody out
+  const secret = () => `${env.SESSION_SECRET}|${env.FAMILY_PASSCODE || ''}`; // changing the passcode logs everybody out
+  /** The family passcode is OPTIONAL: without FAMILY_PASSCODE anyone with the link can READ the lists. */
+  const passcodeOn = () => !!env.FAMILY_PASSCODE;
 
   // ---------- storage helpers ----------
   const memberKey = (id) => `member/${id}`;
@@ -65,7 +68,7 @@ export function createApp({ store, env, unfurl = null, now = () => Date.now(), f
   async function readSession(req) {
     const tok = req.cookies?.[COOKIE];
     const p = tok ? await verifyToken(tok, secret(), now()) : null;
-    if (!p || !p.f) return { family: false, member: null, admin: false };
+    if (!p || !p.f) return { family: !passcodeOn(), member: null, admin: false, _p: {} };
     let member = null;
     if (p.m && memberById(p.m)) {
       const rec = await readMember(p.m);
@@ -127,12 +130,13 @@ export function createApp({ store, env, unfurl = null, now = () => Date.now(), f
   on('GET', '/api/session', async (req, s) => {
     const pins = {};
     if (s.family) for (const m of MEMBERS) pins[m.id] = !!(await readMember(m.id)).pin;
-    return { json: { family: s.family, member: s.member, admin: s.admin, pins, reservations: features.reservations, adminEnabled: !!env.ADMIN_PIN } };
+    return { json: { family: s.family, member: s.member, admin: s.admin, pins, reservations: features.reservations, adminEnabled: !!env.ADMIN_PIN, passcode: passcodeOn() } };
   });
 
   on('POST', '/api/login', async (req) => {
     const ipKey = `pass-${(req.ip || 'x').replace(/[^a-z0-9.:]/gi, '')}`;
     await rateCheck(ipKey, PASS_MAX_FAILS, PASS_WINDOW_MS);
+    if (!passcodeOn()) return { json: { ok: true }, cookies: [await sessionCookie({ f: 1 })] };
     const code = String(req.body?.passcode ?? '').trim();
     if (!code || !safeEqual(code, env.FAMILY_PASSCODE)) {
       await rateFail(ipKey, PASS_WINDOW_MS);
@@ -360,7 +364,7 @@ export function createApp({ store, env, unfurl = null, now = () => Date.now(), f
   // ---------- dispatcher ----------
   return async function handle(req) {
     try {
-      if (!env.FAMILY_PASSCODE || !env.SESSION_SECRET) throw new HttpError(500, 'missing_env');
+      if (!env.SESSION_SECRET) throw new HttpError(500, 'missing_env');
       // Basic CSRF protection: state-changing requests must come from our own site.
       if (req.method !== 'GET' && req.origin && req.host) {
         let originHost = '';

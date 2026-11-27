@@ -60,6 +60,19 @@ describe('family passcode', () => {
     const r = await app({ method: 'GET', path: '/api/lists/giorgia', query: new URLSearchParams(), cookies: { wl_s: 'eyJmIjoxLCJleHAiOjk5OTk5OTk5OTk5OTl9.fake' }, host: 'x.test' });
     assert.equal(r.status, 401);
   });
+  test('without FAMILY_PASSCODE the site is open for reading, but editing still needs a PIN', async () => {
+    const open = createApp({ store: memoryStore(), env: { ...ENV, FAMILY_PASSCODE: '' }, features: { reservations: true, seedInitialItems: true }, seed: TEST_SEED });
+    const visitor = client(open);
+    const list = await visitor('GET', '/api/lists/giorgia');
+    assert.equal(list.status, 200);
+    assert.equal(list.json.reservations, undefined);
+    assert.equal((await visitor('GET', '/api/session')).json.passcode, false);
+    assert.equal((await visitor('POST', '/api/lists/giorgia/items', { title: 'x' })).status, 401);
+    assert.equal((await visitor('POST', '/api/me', { member: 'giorgia', pin: '1234' })).status, 200);
+    assert.equal((await visitor('POST', '/api/lists/giorgia/items', { title: 'x' })).status, 201);
+    const other = client(open);
+    assert.equal((await other('POST', '/api/me', { member: 'giorgia', pin: '0000' })).status, 401);
+  });
   test('missing environment variables give a clear error', async () => {
     const bad = createApp({ store: memoryStore(), env: {} });
     const r = await bad({ method: 'GET', path: '/api/session', query: new URLSearchParams(), cookies: {}, host: 'x' });
