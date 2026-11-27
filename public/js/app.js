@@ -27,6 +27,7 @@ async function boot() {
   document.body.insertAdjacentHTML('afterbegin', AVATAR_DEFS);
   watchAvatars();
   setupSnow();
+  setupMusic();
   setupOffline();
   if (window.WL_DEMO) setupDemoBar();
   else if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -54,6 +55,43 @@ function toggleSnow() {
   const off = !document.documentElement.classList.toggle('snow-off');
   try { localStorage.setItem('wl-snow', off ? 'on' : 'off'); } catch { /* ignore */ }
   renderTabbar();
+}
+
+// ---------------------------------------------------------------- music (public-domain carols, synthesized)
+// On by default, but browsers only allow sound after a tap: it starts at the first tap on the page.
+// The "Musica" button turns it off/on; the choice is remembered on the phone.
+let music = null;          // the music module, loaded only when needed (keeps the homepage light)
+let musicPlaying = false;
+const musicWanted = () => { try { return localStorage.getItem('wl-music') !== 'off'; } catch { return true; } };
+
+async function startMusic() {
+  music ||= await import('./music.js');
+  musicPlaying = await music.play();
+  renderTabbar();
+}
+function stopMusic() {
+  music?.pause();
+  musicPlaying = false;
+  renderTabbar();
+}
+function setupMusic() {
+  const firstTap = (e) => {
+    document.removeEventListener('pointerdown', firstTap, true);
+    document.removeEventListener('keydown', firstTap, true);
+    if (e.target.closest?.('[data-music]')) return; // the button itself decides
+    if (musicWanted()) startMusic();
+  };
+  document.addEventListener('pointerdown', firstTap, true);
+  document.addEventListener('keydown', firstTap, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) music?.pause();
+    else if (musicPlaying) music.play();
+  });
+}
+function toggleMusic() {
+  const on = !musicPlaying;
+  try { localStorage.setItem('wl-music', on ? 'on' : 'off'); } catch { /* ignore */ }
+  if (on) startMusic(); else stopMusic();
 }
 
 function setupOffline() {
@@ -101,15 +139,17 @@ function renderTabbar(current = decodeURIComponent(location.hash.slice(1))) {
     ${me
       ? `<a class="tab" href="#${me.id}" ${current === me.id ? 'aria-current="page"' : ''}>${avatarHTML(me, 'sm')}<span>${esc(T.navMine)}</span></a>`
       : `<button class="tab" type="button" data-who>${ICON.gift}<span>${esc(T.navLogin)}</span></button>`}
-    <button class="tab" type="button" data-snow aria-pressed="${snowOn}">${ICON.snow}<span>${esc(snowOn ? T.navSnowOn : T.navSnowOff)}</span></button>`;
+    <button class="tab" type="button" data-snow aria-pressed="${snowOn}">${ICON.snow}<span>${esc(snowOn ? T.navSnowOn : T.navSnowOff)}</span></button>
+    <button class="tab" type="button" data-music aria-pressed="${musicPlaying}">${musicPlaying ? ICON.soundOn : ICON.soundOff}<span>${esc(musicPlaying ? T.navMusicOn : T.navMusicOff)}</span></button>`;
 }
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-menu],[data-who],[data-snow],[data-go]');
+  const t = e.target.closest('[data-menu],[data-who],[data-snow],[data-music],[data-go]');
   if (!t) return;
   if (t.matches('[data-menu]')) openMenu();
   else if (t.matches('[data-who]')) openWho();
   else if (t.matches('[data-snow]')) toggleSnow();
+  else if (t.matches('[data-music]')) toggleMusic();
   else if (t.matches('[data-go]')) { // a link inside a sheet: close it first, then navigate
     e.preventDefault();
     closeSheet().then(() => { location.hash = t.dataset.go; });

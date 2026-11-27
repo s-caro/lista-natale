@@ -102,6 +102,13 @@ Ogni persona ha un personaggio natalizio disegnato apposta (originale, in SVG), 
 - **Testi:** tutte le parole del sito, comprese le regole della homepage, sono in `public/js/texts.js`.
 - **Primi regali:** i regali iniziali di ogni lista sono in `server/seed.mjs` e vengono caricati solo la prima volta che il sito parte. Dopo, ognuno modifica la propria lista dal sito. Per partire con le liste vuote metti `seedInitialItems: false` in `public/config.js`. Chi non ha ancora regali vede il messaggio «Ancora nessun desiderio».
 
+## 5b. Musica
+
+- Il sito suona un carillon con due canti natalizi di **pubblico dominio**: «Carol of the Bells» (Leontovych, 1916) e «Jingle Bells» (Pierpont, 1857). La musica è sintetizzata nel browser (`public/js/music.js`), quindi non c'è nessun file audio da scaricare.
+- I browser non permettono di far partire un suono da solo: la musica parte al **primo tocco** sulla pagina.
+- Il pulsante **«Musica sì / Musica no»** nella barra in basso la spegne o la riaccende. Il telefono ricorda la scelta, e la musica si ferma quando chiudi o nascondi la pagina.
+- Per spegnerla per tutti di default: in `public/js/app.js` cambia `!== 'off'` in `=== 'on'` nella riga `musicWanted`.
+
 ## 6. Installarlo sulla schermata Home del telefono
 
 - **iPhone (Safari):** apri il sito, tocca **Condividi** (il quadrato con la freccia), poi **Aggiungi alla schermata Home**, poi **Aggiungi**.

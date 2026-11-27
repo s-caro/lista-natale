@@ -34,6 +34,8 @@ export const T = {
   navLogin: 'Chi sei?',
   navSnowOn: 'Neve sì',
   navSnowOff: 'Neve no',
+  navMusicOn: 'Musica sì',
+  navMusicOff: 'Musica no',
   menuTitle: 'Dove andiamo?',
   close: 'Chiudi',
   skip: 'Vai al contenuto',

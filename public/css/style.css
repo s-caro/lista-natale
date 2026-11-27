@@ -177,7 +177,7 @@ footer.foot { text-align: center; color: var(--muted); font-size: 14px; padding:
 /* ---------- bottom tab bar (top bar on desktop) ---------- */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 6px max(6px, env(safe-area-inset-left, 0px)) calc(6px + var(--safe-b)) max(6px, env(safe-area-inset-right, 0px));
   background: rgba(13, 28, 48, .96);
   border-top: 2px solid var(--gold);
@@ -185,7 +185,7 @@ footer.foot { text-align: center; color: var(--muted); font-size: 14px; padding:
 }
 .tab {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-height: 56px; min-width: 44px;
+  min-height: 56px; min-width: 44px; padding: 0 2px; text-align: center; line-height: 1.1;
   background: none; border: 0; border-radius: 14px; color: var(--text);
   font-size: 13px; font-weight: 500; text-decoration: none; cursor: pointer;
 }
@@ -329,7 +329,7 @@ footer.foot { text-align: center; color: var(--muted); font-size: 14px; padding:
 }
 @media (min-width: 1000px) {
   body { padding-bottom: 0; padding-top: 64px; }
-  .tabbar { top: 0; bottom: auto; height: 64px; padding: 6px 24px; border-top: 0; border-bottom: 2px solid var(--gold); grid-template-columns: repeat(4, max-content); justify-content: end; gap: 6px; }
+  .tabbar { top: 0; bottom: auto; height: 64px; padding: 6px 24px; border-top: 0; border-bottom: 2px solid var(--gold); grid-template-columns: repeat(5, max-content); justify-content: end; gap: 6px; }
   .tab { flex-direction: row; gap: 8px; padding: 0 16px; font-size: 16px; }
   .garland { top: 64px; }
   .fab { bottom: 28px; }
