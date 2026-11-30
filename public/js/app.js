@@ -302,6 +302,7 @@ function drawPerson(id, list) {
   const head = app.querySelector('.p-head');
   head.innerHTML = `${avatarHTML(m, 'lg')}<h1>${esc(m.name)}</h1>
     <p class="tagline">${esc(list.tagline || T.taglineDefault)}</p>
+    ${m.editors?.length ? `<p class="tagline" style="font-style:normal;font-size:16px">${esc(T.editedBy(m.editors.map((e) => memberById(e)?.name).filter(Boolean).join(' e ')))}</p>` : ''}
     <div class="p-actions">
       <button class="btn gold" type="button" id="shareBtn">${ICON.share}${esc(T.share)}</button>
       ${owner ? `<button class="btn ghost" type="button" id="tagBtn">${ICON.edit}${esc(T.taglineEdit)}</button>` : ''}

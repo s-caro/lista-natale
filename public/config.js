@@ -4,7 +4,8 @@
  *
  * To add a person: add one line to MEMBERS (id = lowercase, no spaces/accents).
  * character: one of the 9 drawn cartoon characters in public/js/characters.js
- *   (elfo, renna, pupazzo, pinguino, zenzero, bimbo, nonna, orso, soldatino) — swap them freely.
+ *   (elfo, renna, pupazzo, pinguino, zenzero, bimbo, nonna, orso, soldatino, boscaiolo, bebe) — swap them freely.
+ * editors: other people who may ALSO edit this person's list (e.g. parents for a baby).
  *   Without a character, the avatar is a coloured circle with the initial and a Santa hat.
  * A photo in public/avatars/<id>.png always wins over the drawing.
  */
@@ -18,6 +19,9 @@ export const MEMBERS = [
   { id: 'stefano',    name: 'Stefano',    color: '#0e8a8a', character: 'pinguino' },
   { id: 'silvia',     name: 'Silvia',     color: '#c2185b', character: 'zenzero' },
   { id: 'ludovica',   name: 'Ludovica',   color: '#5b7d1a', character: 'nonna' },
+  { id: 'marco',      name: 'Marco',      color: '#a0522d', character: 'boscaiolo' },
+  // Valentino is a baby: Giorgia and Stefano can also edit his list ("editors").
+  { id: 'valentino',  name: 'Valentino',  color: '#3f9fd1', character: 'bebe', editors: ['giorgia', 'stefano'] },
 ];
 
 export const FEATURES = {
@@ -39,3 +43,6 @@ export const LIMITS = {
 };
 
 export const memberById = (id) => MEMBERS.find((m) => m.id === id) || null;
+
+/** Can `who` edit the list of `owner`? The owner, or one of the owner's editors. */
+export const canEditList = (who, owner) => !!who && (who === owner || (memberById(owner)?.editors || []).includes(who));

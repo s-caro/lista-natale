@@ -24,6 +24,7 @@ export const T = {
     { icon: 'snow', title: 'Niente sbirciate', text: 'Si gioca sulla fiducia: non fingerti un fratello per spiare chi ti regala cosa. Babbo Natale vede tutto.', reservations: true },
   ],
   rulesCta: 'Apri le liste della famiglia',
+  editedBy: (names) => `Questa lista la curano anche ${names}.`,
   itemsCount: (n) => (n === 1 ? '1 desiderio' : `${n} desideri`),
   footer: 'Fatto in casa, con molte lucine e zero trappole vere.',
 

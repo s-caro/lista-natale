@@ -5,7 +5,7 @@
  *  - Saving needs the network: offline writes get a clear "offline" answer.
  * Bump VERSION after changing files so phones download the new version.
  */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const SHELL = `shell-${VERSION}`;
 const DATA = 'data-v1';
 const FILES = [

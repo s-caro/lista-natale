@@ -120,6 +120,41 @@ export const CHARACTERS = {
   },
 };
 
+/* --- added later --- */
+Object.assign(CHARACTERS, {
+  /** Boscaiolo: big beard, checked beanie, checked shirt. */
+  boscaiolo: {
+    name: 'il boscaiolo barbuto',
+    svg: `<path d="M14 100 Q18 80 50 80 Q82 80 86 100Z" fill="#c8102e"/>
+      <path d="M26 86 V100 M38 82 V100 M50 80 V100 M62 82 V100 M74 86 V100 M18 92 H82" stroke="#2a1d16" stroke-width="3" opacity=".55"/>
+      <circle cx="50" cy="52" r="22" fill="${SKIN}"/>
+      <path d="M28 54 Q28 84 50 86 Q72 84 72 54 Q66 64 58 62 Q50 66 42 62 Q34 64 28 54Z" fill="#7a4a24"/>
+      <path d="M40 66 Q50 61 60 66 Q50 70 40 66Z" fill="#5c3418"/>
+      <path d="M45 70 Q50 73 55 70" stroke="#2a1d16" stroke-width="2" fill="none" stroke-linecap="round"/>
+      ${eyes(50, 8)}
+      <path d="M36 43 L45 41 M55 41 L64 43" stroke="#5c3418" stroke-width="3" stroke-linecap="round"/>
+      <path d="M26 40 Q50 8 74 40Z" fill="#c8102e"/>
+      <path d="M39 29 V40 M50 25 V40 M61 29 V40 M33 33 H67" stroke="#2a1d16" stroke-width="3" opacity=".55"/>
+      <rect x="24" y="36" width="52" height="8" rx="4" fill="#2a1d16"/>`,
+  },
+  /** Bebè: bonnet with a pompom, one curl, pacifier, bib. */
+  bebe: {
+    name: 'il bebè col ciuccio',
+    svg: `<path d="M18 100 Q20 82 50 82 Q80 82 82 100Z" fill="#f4f8ff"/>
+      <path d="M36 84 Q50 98 64 84Z" fill="#fff" stroke="#9fd0ec" stroke-width="2"/><circle cx="50" cy="90" r="2" fill="#f2c14e"/>
+      <circle cx="50" cy="56" r="24" fill="#ffd9bd"/>
+      <path d="M26 56 Q24 26 50 24 Q76 26 74 56 Q72 40 50 38 Q28 40 26 56Z" fill="#f4f8ff"/>
+      <path d="M26 56 Q24 26 50 24 Q76 26 74 56" stroke="#9fd0ec" stroke-width="3" fill="none"/>
+      <circle cx="50" cy="22" r="6" fill="#9fd0ec"/>
+      <path d="M50 38 q5 -2 3 4 q-2 3 -4 0" stroke="#c98a4a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M40 52 q3 3 6 0 M54 52 q3 3 6 0" stroke="#2a1d16" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      ${cheeks(60, 14)}
+      <ellipse cx="50" cy="68" rx="9" ry="4" fill="#9fd0ec"/><circle cx="50" cy="68" r="3.2" fill="#f2c14e"/>
+      <circle cx="50" cy="73.5" r="3" fill="none" stroke="#f2c14e" stroke-width="2"/>
+      <path d="M30 58 a3 3 0 0 0 0 6 M70 58 a3 3 0 0 1 0 6" fill="#ffd9bd"/>`,
+  },
+});
+
 /** Full SVG for one member: background circle in their colour + their character. */
 export function characterSVG(key, color) {
   const ch = CHARACTERS[key];

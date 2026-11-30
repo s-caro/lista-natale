@@ -13,7 +13,7 @@
  * It is used by netlify/functions/api.mjs (production), dev-server.mjs (local)
  * and the browser preview (public/js/demo-api.js).
  */
-import { MEMBERS, FEATURES, LIMITS, memberById } from '../public/config.js';
+import { MEMBERS, FEATURES, LIMITS, memberById, canEditList } from '../public/config.js';
 import { signToken, verifyToken, safeEqual, randomId, bytesFromB64 } from './crypto.mjs';
 import { validateItem, validateTagline, validateImageBytes, cleanUrl, ValidationError } from './validate.mjs';
 import { INITIAL_ITEMS } from './seed.mjs';
@@ -78,7 +78,8 @@ export function createApp({ store, env, unfurl = null, now = () => Date.now(), f
 
   function requireFamily(s) { if (!s.family) throw new HttpError(401, 'no_family'); }
   function requireMember(s) { requireFamily(s); if (!s.member) throw new HttpError(401, 'no_member'); }
-  function requireOwner(s, owner) { requireMember(s); if (s.member !== owner) throw new HttpError(403, 'not_owner'); }
+  /** The owner, or one of the owner's editors (e.g. Giorgia and Stefano for baby Valentino). */
+  function requireOwner(s, owner) { requireMember(s); if (!canEditList(s.member, owner)) throw new HttpError(403, 'not_owner'); }
   function checkMemberId(id) { if (!memberById(id)) throw new HttpError(404, 'no_such_member'); return id; }
 
   // ---------- simple rate limit stored in the database ----------
@@ -101,7 +102,7 @@ export function createApp({ store, env, unfurl = null, now = () => Date.now(), f
       member: owner,
       tagline: rec.tagline,
       items: rec.items.map(({ id, title, url, price, note, priority, image, example }) => ({ id, title, url, price, note, priority, image, example: !!example })),
-      canEdit: s.member === owner,
+      canEdit: canEditList(s.member, owner),
     };
     if (features.reservations && s.member && s.member !== owner) {
       const res = (await store.get(resKey(owner))) || {};

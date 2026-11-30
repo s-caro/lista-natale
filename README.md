@@ -1,6 +1,6 @@
 # 🎄 Mamma, ho perso la lista! · La lista di Natale della famiglia
 
-Un piccolo sito pensato per il telefono, per 9 fratelli e sorelle. La homepage spiega le
+Un piccolo sito pensato per il telefono, per la famiglia: 9 fratelli e sorelle, più Marco e il piccolo Valentino. La homepage spiega le
 regole; ogni persona ha la sua pagina con la sua lista dei desideri. Chiunque abbia il link
 può leggere tutte le liste, ma solo il proprietario può modificare la propria. Gli altri possono
 prenotare in segreto un regalo con «Lo compro io!», così nessuno compra due volte la stessa
@@ -9,7 +9,7 @@ cosa, e il proprietario non lo scopre mai.
 - **Sito:** HTML, CSS e JavaScript semplici, nella cartella `public/`. Non serve nessuna compilazione e la homepage pesa circa 200 KB.
 - **Server:** una sola Netlify Function (`netlify/functions/api.mjs`) che applica le regole scritte in `server/core.mjs`.
 - **Database:** Netlify Blobs, gratuito e già incluso in Netlify. Non c'è niente da configurare.
-- **Costo:** 0 € con il piano gratuito di Netlify. Una famiglia di 9 persone ne usa una parte minuscola.
+- **Costo:** 0 € con il piano gratuito di Netlify. Una famiglia di 11 persone ne usa una parte minuscola.
 
 Gli screenshot a 390 px sono in `docs/screenshots/`.
 
@@ -72,13 +72,13 @@ Da quel momento, ogni modifica al codice che carichi su GitHub viene pubblicata 
 
 - **Leggere:** chiunque abbia il link legge tutte le liste. Le pagine chiedono ai motori di ricerca di non indicizzarle. Se un giorno vuoi un codice d'ingresso, aggiungi `FAMILY_PASSCODE` (vedi §2): comparirà la schermata «Chi bussa?» e nelle regole la voce sul codice.
 - **«Chi sei?»:** ognuno tocca «Chi sei?» e sceglie la sua faccia, una volta sola: il telefono se lo ricorda per un anno. Niente PIN: si gioca sulla fiducia. Si cambia persona con il pulsante «Cambia persona» in fondo alle liste.
-- **Modificare:** solo la persona scelta in «Chi sei?» può aggiungere, modificare, riordinare ed eliminare i desideri della **propria** lista.
+- **Modificare:** solo la persona scelta in «Chi sei?» può aggiungere, modificare, riordinare ed eliminare i desideri della **propria** lista. Eccezione: la lista di Valentino la curano anche Giorgia e Stefano (vedi §5).
 - **Prenotare:** «Lo compro io!» è disponibile dopo aver scelto chi sei, sulle liste degli altri. Si possono annullare solo le proprie prenotazioni.
 - **Prenotazioni:** si spengono mettendo `reservations: false` in `public/config.js`.
 
 ## 4. Avatar (i personaggi dei cartoni)
 
-Ogni persona ha un personaggio natalizio disegnato apposta (originale, in SVG), assegnato a caso:
+Ogni persona ha un personaggio natalizio disegnato apposta (originale, in SVG):
 
 | Persona | Personaggio |
 |---|---|
@@ -91,14 +91,17 @@ Ogni persona ha un personaggio natalizio disegnato apposta (originale, in SVG), 
 | Stefano | il pinguino freddoloso |
 | Silvia | l'omino di pan di zenzero |
 | Ludovica | la nonna che sferruzza |
+| Marco | il boscaiolo barbuto |
+| Valentino | il bebè col ciuccio |
 
-- **Scambiare i personaggi:** in `public/config.js` cambia `character:` della persona. Le chiavi sono `soldatino, renna, bimbo, elfo, pupazzo, orso, pinguino, zenzero, nonna`. I disegni sono in `public/js/characters.js`.
-- **Usare una foto al posto del disegno:** mettila in `public/avatars/` con il nome esatto (`giorgia.png`, `susanna.png`, `stella.png`, `michele.png`, `leonardo.png`, `alessandra.png`, `stefano.png`, `silvia.png`, `ludovica.png`). Meglio se quadrata, circa **256×256 px** e **sotto i 60 KB**. La foto vince sempre sul disegno; se il file manca, torna il disegno. Non serve cambiare il codice.
+- **Scambiare i personaggi:** in `public/config.js` cambia `character:` della persona. Le chiavi sono `soldatino, renna, bimbo, elfo, pupazzo, orso, pinguino, zenzero, nonna, boscaiolo, bebe`. I disegni sono in `public/js/characters.js`.
+- **Usare una foto al posto del disegno:** mettila in `public/avatars/` con il nome esatto (`giorgia.png`, `susanna.png`, `stella.png`, `michele.png`, `leonardo.png`, `alessandra.png`, `stefano.png`, `silvia.png`, `ludovica.png`, `marco.png`, `valentino.png`). Meglio se quadrata, circa **256×256 px** e **sotto i 60 KB**. La foto vince sempre sul disegno; se il file manca, torna il disegno. Non serve cambiare il codice.
 - Dopo aver cambiato avatar o personaggi, cambia `VERSION` in `public/sw.js` (per esempio `'v4'`), così i telefoni con il sito installato si aggiornano.
 
 ## 5. Aggiungere o rinominare una persona, cambiare i testi
 
 - **Persone:** modifica l'elenco `MEMBERS` in `public/config.js`, l'unico punto in cui sono definite. L'`id` va scritto in minuscolo, senza spazi né accenti, ed è anche il nome del file dell'avatar.
+- **Chi cura la lista di un altro:** con `editors` una lista può essere modificata anche da altre persone. Valentino, che è piccolo, ha `editors: ['giorgia', 'stefano']`: la sua lista la possono modificare lui, Giorgia e Stefano. Il controllo avviene sul server. Gli «editor» vedono le prenotazioni sulla lista che curano, il che è comodo per i genitori.
 - **Testi:** tutte le parole del sito, comprese le regole della homepage, sono in `public/js/texts.js`.
 - **Primi regali:** i regali iniziali di ogni lista sono in `server/seed.mjs` e vengono caricati solo la prima volta che il sito parte. Dopo, ognuno modifica la propria lista dal sito. Per partire con le liste vuote metti `seedInitialItems: false` in `public/config.js`. Chi non ha ancora regali vede il messaggio «Ancora nessun desiderio».
 
@@ -144,13 +147,13 @@ Questo sistema **mantiene onesti i familiari onesti**. **Non** è fatto per resi
 ```
 public/                  ← il sito (Netlify pubblica questa cartella)
   index.html             ← struttura della pagina, anteprime dei link, tag per l'app
-  config.js              ← I 9 MEMBRI + opzioni + limiti (usato anche dal server)
+  config.js              ← LE PERSONE + opzioni + limiti (usato anche dal server)
   css/style.css          ← tutti gli stili, pensati prima per il telefono
   js/app.js              ← pagine: home con le regole, pagina persona, modulo, menu
   js/texts.js            ← TUTTI I TESTI (italiano)
   js/hero.js             ← il disegno SVG della casa
   js/avatar.js           ← avatar (foto, personaggio o segnaposto)
-  js/characters.js       ← i 9 personaggi disegnati
+  js/characters.js       ← gli 11 personaggi disegnati
   js/sheet.js            ← pannelli dal basso e a tutto schermo
   js/image.js            ← rimpicciolisce le foto sul telefono prima di caricarle
   js/api.js, util.js, icons.js, demo-api.js

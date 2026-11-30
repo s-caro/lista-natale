@@ -117,6 +117,23 @@ describe('who can edit', () => {
       assert.ok([401, 403].includes((await c('PUT', '/api/lists/giorgia/tagline', { tagline: 'x' })).status));
     }
   });
+  test("baby Valentino's list can be edited by Valentino, Giorgia and Stefano only", async () => {
+    for (const who of ['valentino', 'giorgia', 'stefano']) {
+      const c = await as(who);
+      const r = await c('POST', '/api/lists/valentino/items', { title: `Regalo da ${who}` });
+      assert.equal(r.status, 201, who);
+      assert.equal(r.json.canEdit, true);
+    }
+    const items = (await susanna('GET', '/api/lists/valentino')).json.items;
+    assert.equal(items.length, 3);
+    assert.equal((await susanna('POST', '/api/lists/valentino/items', { title: 'x' })).status, 403);
+    assert.equal((await susanna('DELETE', `/api/lists/valentino/items/${items[0].id}`)).status, 403);
+    const marco = await as('marco');
+    assert.equal((await marco('PUT', `/api/lists/valentino/items/${items[0].id}`, { title: 'x' })).status, 403);
+    // editors of Valentino are still NOT editors of each other's lists
+    const stefano = await as('stefano');
+    assert.equal((await stefano('POST', '/api/lists/giorgia/items', { title: 'x' })).status, 403);
+  });
   test('requests from another website are refused (CSRF)', async () => {
     const r = await giorgia('POST', '/api/lists/giorgia/items', { title: 'x' }, { origin: 'https://evil.test' });
     assert.equal(r.status, 403);
