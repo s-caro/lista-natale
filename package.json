@@ -2,15 +2,22 @@
   "name": "lista-di-natale",
   "version": "1.0.0",
   "private": true,
-  "description": "Christmas wishlist for the family (mobile-first PWA on Netlify).",
+  "description": "Christmas wishlist for the family (mobile-first PWA on Cloudflare Workers + KV).",
   "type": "module",
-  "engines": { "node": ">=20.12" },
+  "engines": {
+    "node": ">=20.12"
+  },
   "scripts": {
     "dev": "node dev-server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "preview": "node scripts/build-preview.mjs"
+    "preview": "node scripts/build-preview.mjs",
+    "cf:dev": "wrangler dev",
+    "cf:deploy": "wrangler deploy"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.50.0"
   }
 }

@@ -1,7 +1,10 @@
-# Netlify configuration. Nothing to change here.
+# Netlify configuration (OLD hosting: the site now runs on Cloudflare, see README §2).
+# `ignore = "exit 0"` tells Netlify to skip every new build: each Netlify production
+# deploy costs 15 of the 300 free monthly credits. Remove that line to use Netlify again.
 [build]
   publish = "public"
   functions = "netlify/functions"
+  ignore = "exit 0"
 
 [functions]
   node_bundler = "esbuild"

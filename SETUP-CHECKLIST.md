@@ -1,8 +1,7 @@
 # Cosa devi fare a mano (circa 10 minuti)
 
 - [x] **GitHub:** il codice è già nel repository privato `s-caro/lista-natale`.
-- [x] **Netlify:** registrati con GitHub (gratis), poi *Add new project → Import an existing project → GitHub →* scegli `lista-natale` → **Deploy**. Non serve nessuna variabile.
-- [x] Indirizzo completo in `og:image` (`https://lista-natale-2xo2.netlify.app/og-image.png`).
-- [ ] Apri il sito, tocca **Chi sei? → Susanna** e controlla la tua lista.
-- [ ] Facoltativo: scambia i personaggi o metti delle foto (README §4).
-- [ ] Manda il link a tutti. Ognuno tocca «Chi sei?» e sceglie la sua faccia.
+- [ ] **Cloudflare:** registrati gratis su [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) (nessuna carta). Poi *Workers & Pages → Create → Import a repository → GitHub →* scegli `lista-natale` → **Deploy**, senza cambiare impostazioni. Non serve nessuna variabile.
+- [ ] Manda a Claude l'indirizzo `https://lista-natale.<nome>.workers.dev`: copierà le liste da Netlify e aggiornerà le anteprime dei link.
+- [ ] Controlla il nuovo sito, poi elimina il progetto su Netlify (facoltativo: tanto non pubblica più niente).
+- [ ] Manda il nuovo link a tutti. Ognuno tocca «Chi sei?» e sceglie la sua faccia.

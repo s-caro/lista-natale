@@ -7,9 +7,9 @@ prenotare in segreto un regalo con «Lo compro io!», così nessuno compra due v
 cosa, e il proprietario non lo scopre mai.
 
 - **Sito:** HTML, CSS e JavaScript semplici, nella cartella `public/`. Non serve nessuna compilazione e la homepage pesa circa 200 KB.
-- **Server:** una sola Netlify Function (`netlify/functions/api.mjs`) che applica le regole scritte in `server/core.mjs`.
-- **Database:** Netlify Blobs, gratuito e già incluso in Netlify. Non c'è niente da configurare.
-- **Costo:** 0 € con il piano gratuito di Netlify. Una famiglia di 11 persone ne usa una parte minuscola.
+- **Server:** un solo Cloudflare Worker (`worker/index.mjs`) che applica le regole scritte in `server/core.mjs`.
+- **Database:** Cloudflare KV, gratuito e incluso in Cloudflare. Viene creato da solo al primo deploy.
+- **Costo:** 0 € con il piano gratuito di Cloudflare, senza carta di credito. Le pubblicazioni del codice sono illimitate e non consumano niente; il limite giornaliero (100.000 letture e 1.000 salvataggi al giorno) è molto più di quanto serve a 11 persone.
 
 Gli screenshot a 390 px sono in `docs/screenshots/`.
 
@@ -17,22 +17,22 @@ Gli screenshot a 390 px sono in `docs/screenshots/`.
 
 ## GitHub e database: cosa si aggiorna da solo?
 
-- **GitHub contiene solo il codice** del sito. Quando carichi una modifica al codice su GitHub, Netlify ripubblica il sito da solo in circa un minuto.
-- **I dati non sono su GitHub.** Le liste, le prenotazioni e le foto stanno in Netlify Blobs. Si aggiornano **subito**, ogni volta che qualcuno salva dal telefono, e tutti vedono le modifiche al successivo caricamento della pagina.
+- **GitHub contiene solo il codice** del sito. Quando carichi una modifica al codice su GitHub, Cloudflare ripubblica il sito da solo in circa un minuto.
+- **I dati non sono su GitHub.** Le liste, le prenotazioni e le foto stanno in Cloudflare KV. Si aggiornano **subito**, ogni volta che qualcuno salva dal telefono, e tutti vedono le modifiche al successivo caricamento della pagina.
 - Ripubblicare il codice **non cancella e non tocca i dati**.
 
 ---
 
-## Perché Netlify (breve confronto)
+## Perché Cloudflare (breve confronto)
 
-| Opzione | Gratis | Configurazione per chi non è sviluppatore | Dove sono applicate le regole | Giudizio |
-|---|---|---|---|---|
-| Sito statico + **Supabase** | sì (il progetto va in pausa dopo 1 settimana senza uso) | 2 account, tabelle SQL, regole di sicurezza per riga | in regole SQL, difficili da scrivere bene per «nascosto al proprietario» | buono, ma più da imparare |
-| Sito statico + **Firebase** | sì | 2 account, linguaggio delle regole di Firestore | nelle regole, nel loro linguaggio | come sopra |
-| Piccolo **server Node/Python + SQLite** | quasi mai (i server gratis si addormentano o perdono il disco) | serve un server o un container | nel proprio codice | codice semplice, hosting scomodo |
-| **Netlify: sito statico + Functions + Blobs** ✅ | sì | **1 account (accedi con GitHub)**, nessuna variabile obbligatoria | nel proprio codice, sul server | **consigliato** |
+Il sito all'inizio era su Netlify. Il piano gratuito di Netlify ora conta dei «crediti»: 300 al mese, e **ogni pubblicazione del codice ne costa 15**. Con una decina di modifiche in tre giorni se n'era già usata metà. Netlify non addebita mai niente sul piano gratuito, ma quando i crediti finiscono **mette in pausa il sito** fino al mese dopo, e il mese di fatturazione finiva il 26 dicembre. Per questo il sito è passato a Cloudflare.
 
----
+| Opzione | Gratis per sempre | Configurazione | Note |
+|---|---|---|---|
+| **Cloudflare Workers + KV** ✅ | sì, senza carta | **1 account (collegato a GitHub)**, nessuna variabile | pubblicazioni illimitate e gratuite; **consigliato** |
+| Netlify Functions + Blobs | sì, ma 300 crediti al mese e 15 per ogni pubblicazione | 1 account | il sito va in pausa se finiscono i crediti |
+| Google Sheets + Apps Script | sì | 1 foglio + script da pubblicare | niente foto (limite di 50.000 caratteri per cella) e chi apre il foglio vede le prenotazioni |
+| Supabase / Firebase | sì (Supabase va in pausa dopo 1 settimana senza uso) | 2 account, regole di sicurezza | più da imparare |
 
 ## 1. Provarlo sul tuo computer (facoltativo)
 
@@ -49,24 +49,30 @@ In locale i dati finiscono in `data/local-db.json`, e il codice di esempio è ne
 
 Esiste anche un'**anteprima senza server**. Esegui `npm run preview` e apri la cartella `preview-dist/` con un qualsiasi server statico. Le regole girano dentro il browser con dati di esempio, e niente viene salvato.
 
-## 2. Pubblicarlo su Netlify, passo per passo
+## 2. Pubblicarlo su Cloudflare, passo per passo
 
-1. **Metti il codice su GitHub.** Su github.com clicca **New repository**, chiamalo per esempio `lista-natale` e scegli **Private**. Poi clicca **uploading an existing file** e trascina *il contenuto* di questa cartella: tutto tranne `node_modules`, `data`, `preview-dist` e `.env`. Clicca **Commit changes**.
-2. **Crea il sito su Netlify.** Vai su [app.netlify.com](https://app.netlify.com) e clicca **Sign up with GitHub**. Poi scegli **Add new project → Import an existing project → GitHub** e seleziona `lista-natale`. Netlify legge da solo `netlify.toml`, quindi non toccare le impostazioni. Clicca **Deploy**.
-3. **Variabili: non serve nessuna.** Il sito funziona così com'è. Solo se un giorno vuoi un codice d'ingresso per la famiglia, vai in **Project configuration → Environment variables → Add a variable** e aggiungi:
+1. **Il codice è già su GitHub** nel repository privato `lista-natale`.
+2. **Crea l'account Cloudflare.** Vai su [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) e registrati (gratis, nessuna carta richiesta). Conferma l'email.
+3. **Collega il repository.** Nel menu a sinistra apri **Compute (Workers) → Workers & Pages**, clicca **Create** e scegli **Import a repository**. Collega GitHub, autorizza Cloudflare a vedere `lista-natale` e selezionalo.
+4. **Non cambiare niente** nella pagina di configurazione: Cloudflare legge da solo `wrangler.jsonc` (comando di deploy `npx wrangler deploy`). Clicca **Create and deploy** / **Deploy**.
+5. Dopo circa un minuto il sito è online a un indirizzo come `https://lista-natale.<tuo-nome>.workers.dev`.
+6. **Il database (KV) si crea da solo** al primo deploy. Se invece il deploy fallisce con un errore su `WISHLIST` o KV: vai in **Storage & Databases → Workers KV → Create**, chiamalo `lista-natale-db`; poi apri il Worker → **Settings → Bindings → Add → KV namespace**, nome della variabile `WISHLIST`, scegli `lista-natale-db`, salva e ripubblica.
+7. **Anteprime dei link:** in `public/index.html` `og:image` e `og:url` devono puntare all'indirizzo completo del sito (WhatsApp e Telegram lo vogliono completo).
 
-   | Nome | Valore | Esempio |
-   |---|---|---|
-   | `FAMILY_PASSCODE` | il codice che tutti scrivono per entrare | `24122026` |
-   | `SESSION_SECRET` | un testo lungo e casuale, almeno 32 caratteri (obbligatorio insieme al codice) | `k3J9...` (premi tasti a caso) |
+Da quel momento, ogni modifica al codice che carichi su GitHub viene pubblicata da sola e gratis.
 
-4. Se hai aggiunto variabili, **ripubblica**: **Deploys → Trigger deploy → Deploy project**.
-5. Apri l'indirizzo che ti dà Netlify, per esempio `https://lista-natale.netlify.app`. Puoi cambiarlo in **Project configuration → Change project name**.
-6. **Anteprime dei link:** in `public/index.html` sostituisci `content="og-image.png"` con l'indirizzo completo, `https://<tuo-sito>.netlify.app/og-image.png`. WhatsApp e Telegram vogliono l'indirizzo completo.
+**Variabili: non serve nessuna.** Solo se un giorno vuoi un codice d'ingresso per la famiglia, nel Worker apri **Settings → Variables and Secrets → Add** e aggiungi `FAMILY_PASSCODE` (il codice) e `SESSION_SECRET` (un testo casuale di almeno 32 caratteri), di tipo **Secret**. Stanno solo lì, mai nel codice.
 
-Da quel momento, ogni modifica al codice che carichi su GitHub viene pubblicata da sola.
+### Il vecchio sito su Netlify
 
-> Se usi il codice d'ingresso, sta **solo** nelle variabili d'ambiente di Netlify: mai nel codice né nelle pagine che il browser scarica.
+`netlify.toml` contiene `ignore = "exit 0"`: Netlify non ripubblica più niente e quindi non consuma crediti. Il vecchio sito resta visibile finché non lo elimini (**Project configuration → Delete project**). Fallo solo dopo aver controllato che su Cloudflare ci siano tutte le liste.
+
+### Provare la versione Cloudflare in locale
+
+```bash
+npm install
+npm run cf:dev              # apri http://localhost:8787
+```
 
 ## 3. Chi può fare cosa
 
@@ -122,17 +128,11 @@ Il sito si apre a tutto schermo come un'app. Le ultime liste aperte restano legg
 ## 7. Fare il backup dei dati
 
 - **Il modo più semplice:** in fondo alla homepage tocca **Scarica un backup delle liste**. Scarica un file JSON con tutte le liste e le frasi. Le prenotazioni sono escluse di proposito, così non ti rovini la sorpresa.
-- **Backup completo**, comprese prenotazioni e foto, con la riga di comando di Netlify:
-  ```bash
-  npx netlify-cli login
-  npx netlify-cli link
-  npx netlify-cli blobs:list wishlist
-  npx netlify-cli blobs:get wishlist member/giorgia > giorgia.json   # uno per ogni chiave
-  ```
+- **Backup completo**, comprese prenotazioni e foto: nel pannello di Cloudflare apri **Storage & Databases → Workers KV**, apri l'archivio del sito e scarica le voci che ti servono (`member/<nome>`, `img/...`). Da riga di comando: `npx wrangler kv key list --binding WISHLIST --remote` e poi `npx wrangler kv key get "member/giorgia" --binding WISHLIST --remote > giorgia.json`.
 
 ## 8. Ricominciare da zero (per esempio il prossimo Natale)
 
-- **Tutto:** nel pannello di Netlify apri **Blobs** (nel menu a sinistra del progetto), apri l'archivio `wishlist` ed elimina tutte le voci. Da riga di comando, esegui `npx netlify-cli blobs:delete wishlist <chiave>` per ogni chiave elencata da `blobs:list`. Il sito riparte come nuovo, con i regali di `server/seed.mjs` se `seedInitialItems` è `true`.
+- **Tutto:** nel pannello di Cloudflare apri **Storage & Databases → Workers KV**, apri l'archivio del sito ed elimina tutte le voci. Il sito riparte come nuovo, con i regali di `server/seed.mjs` se `seedInitialItems` è `true`.
 
 ## 9. Quanto è sicuro? (risposta onesta)
 
@@ -145,7 +145,8 @@ Questo sistema **mantiene onesti i familiari onesti**. **Non** è fatto per resi
 ## Struttura delle cartelle
 
 ```
-public/                  ← il sito (Netlify pubblica questa cartella)
+public/                  ← il sito (Cloudflare pubblica questa cartella)
+  _headers               ← intestazioni di sicurezza per Cloudflare
   index.html             ← struttura della pagina, anteprime dei link, tag per l'app
   config.js              ← LE PERSONE + opzioni + limiti (usato anche dal server)
   css/style.css          ← tutti gli stili, pensati prima per il telefono
@@ -158,14 +159,16 @@ public/                  ← il sito (Netlify pubblica questa cartella)
   js/image.js            ← rimpicciolisce le foto sul telefono prima di caricarle
   js/api.js, util.js, icons.js, demo-api.js
   sw.js, manifest.webmanifest, icons/, fonts/, avatars/
-server/                  ← le regole (eseguite dalla Netlify Function)
+server/                  ← le regole (eseguite dal Cloudflare Worker)
   core.mjs               ← percorsi, permessi, prenotazioni nascoste, backup
   validate.mjs           ← controllo dei dati in ingresso
   crypto.mjs             ← sessioni firmate
-  store-*.mjs            ← Netlify Blobs (produzione), file (locale), memoria (test e anteprima)
-  unfurl.mjs             ← legge il titolo della pagina di un negozio
+  store-*.mjs            ← Cloudflare KV (produzione), Netlify Blobs (vecchio), file (locale), memoria (test e anteprima)
+  unfurl-core.mjs, unfurl.mjs ← legge il titolo della pagina di un negozio
   seed.mjs               ← desideri di esempio
-netlify/functions/api.mjs← punto d'ingresso Netlify per /api/*
+worker/index.mjs         ← punto d'ingresso Cloudflare (sito + /api/*)
+wrangler.jsonc           ← configurazione Cloudflare (nome, cartella del sito, KV)
+netlify/functions/api.mjs, netlify.toml ← vecchia versione Netlify, non più pubblicata
 dev-server.mjs           ← server locale (npm run dev)
 tests/                   ← npm test
 scripts/                 ← anteprima, icone, screenshot (strumenti per lo sviluppo)
